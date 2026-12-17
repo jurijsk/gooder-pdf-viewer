@@ -32,7 +32,19 @@ li.choice { list-style: none; margin-left: -20px; }
 <body>
 <main class="doc">
 	<h1>Release: first version on GitHub and npm</h1>
-	<p class="first_line"><a href="backlog.html#7"><b>#7</b></a> · <span class="stage s-ready">Ready</span> · 2026-12-17</p>
+	<p class="first_line"><a href="backlog.html#7"><b>#7</b></a> · <span class="stage s-built">Built</span> · 2026-12-17</p>
+
+	<section id="build-summary">
+	<h2>As-built summary</h2>
+	<ul>
+		<li><b>Git:</b> a repository of its own, its history starting on <code>main</code>. <a href="../../.gitignore">.gitignore</a> also leaves out the <code>.tgz</code> that <code>npm pack</code> writes, and <a href="../../.gitattributes">.gitattributes</a> keeps LF line endings on every platform, so a clone on Windows still passes the format check.</li>
+		<li><b>Names of projects that use it:</b> a search found none in the files git keeps; the only hits were in the editor's own runtime files under <code>.vscode/codon/</code>, which git ignores.</li>
+		<li><b>GitHub:</b> the public repository <a href="https://github.com/jurijsk/gooder-pdf-viewer">jurijsk/gooder-pdf-viewer</a>, with <code>main</code> pushed and the tag <code>v0.1.0</code> on the commit that was published.</li>
+		<li><b>npm:</b> <a href="https://www.npmjs.com/package/gooder-pdf-viewer">gooder-pdf-viewer</a> 0.1.0, the <code>latest</code> tag. The account asks for two-factor proof on every write, so npm staged the publish and released it once approved; the registry also lists the placeholder <code>0.0.0-stage</code> that staging made.</li>
+		<li><b>Checked:</b> before the first commit, every check in <a href="../../.github/copilot-instructions.md">copilot-instructions.md</a>'s table passed on Windows; <code>npm pack --dry-run</code> listed only what <b>To be</b> names. After publishing, <code>npm install gooder-pdf-viewer</code> in an empty folder installed 0.1.0, and its <code>dist/viewer/</code>, copied out with the example catalogue and PDFs beside it and served statically, opened at a place with it in focus, every place on the page marked, and no error in the page.</li>
+		<li><b>Left:</b> the first project that uses the library still has to install it from npm in place of its link to this folder; that change is made in that project.</li>
+	</ul>
+	</section>
 
 	<h2 id="as-is">As is</h2>
 	<p>The library is built, and its checks, unit tests, build and browser tests pass on Linux and Windows. But it is only a folder on one machine: it has no git history, no repository online and no package on npm. A project that wants it can only copy the folder or link to it locally, and nobody else can read it, install it or report a problem.</p>
