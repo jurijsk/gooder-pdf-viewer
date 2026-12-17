@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Host page</title>
+		<script type="importmap">
+			{
+				"imports": {
+					"pdfjs-dist": "/node_modules/pdfjs-dist/build/pdf.mjs",
+					"pdfjs-dist/web/pdf_viewer.mjs": "/node_modules/pdfjs-dist/web/pdf_viewer.mjs"
+				}
+			}
+		</script>
+		<link rel="stylesheet" href="/lib/gooder-pdf-viewer.css" />
+		<style>
+			body {
+				margin: 0;
+				display: grid;
+				grid-template-columns: 300px 1fr;
+				height: 100vh;
+			}
+
+			#panel {
+				min-height: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<nav>A host page with the viewer in a panel beside it.</nav>
+		<section id="panel"></section>
+		<script type="module">
+			import { mount } from '/lib/index.js';
+
+			window.events = [];
+			const query = new URLSearchParams(location.search);
+			if (query.has('theme')) {
+				const theme = document.createElement('style');
+				theme.textContent = '.gooder_pdf_viewer { --gooder_pdf_focus: rgb(200 0 0); --gooder_pdf_sidebar_width: 20rem; } .toolbar { background: rgb(1 2 3); }';
+				document.head.append(theme);
+			}
+			const listLimit = Number(query.get('limit')) || undefined;
+			const resolveFile = query.has('hook') ? (file, url) => ({ url: `${url}?signature=test`, headers: { 'X-Viewer-Test': file.id } }) : undefined;
+			window.viewer = mount(document.getElementById('panel'), { catalogue: '/catalogue.json', file: 'field-notes', listLimit, resolveFile });
+			for (const name of ['file', 'place', 'highlights', 'error']) {
+				window.viewer.on(name, (event) => window.events.push({ name, event: name === 'error' ? event.message : event }));
+			}
+		</script>
+	</body>
+</html>

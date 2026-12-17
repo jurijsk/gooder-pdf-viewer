@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backlog</title>
+<style>
+:root { --text: #1b1b1b; --muted: #5a5a5a; --line: #d6d6d6; --surface: #ffffff; --tint: #f6f7f9; --brand: #1c467b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.doc { max-width: 1000px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 28px 0 6px; }
+.hint { color: var(--muted); font-size: 14px; }
+a { color: var(--brand); }
+code { font-size: 13px; overflow-wrap: anywhere; }
+
+/* A ticket: its title row, and under it, once opened, its first line and its text. */
+.item { border-top: 1px solid var(--line); }
+.area > .item:last-child { border-bottom: 1px solid var(--line); }
+.item > summary { display: grid; grid-template-columns: 3.4em 1fr auto; align-items: baseline; gap: 8px; padding: 5px 4px; cursor: pointer; list-style: none; }
+.item > summary::-webkit-details-marker { display: none; }
+.item > summary:hover { background: var(--tint); }
+.item .num { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; text-decoration: none; }
+.item .num:hover { text-decoration: underline; }
+.item .title { font-weight: 500; }
+.item[open] > summary { background: var(--tint); }
+.item[open] > summary .title { font-weight: 650; }
+.item > :not(summary) { margin-left: calc(3.4em + 12px); margin-right: 4px; }
+.item > p, .item > ul { font-size: 14px; }
+.item .first_line { color: var(--muted); font-size: 13px; margin-top: 8px; margin-bottom: 8px; }
+.item { scroll-margin-top: 52px; }
+.item .state { white-space: nowrap; }
+.item:target > summary { outline: 2px solid var(--brand); outline-offset: -2px; }
+.item.out, .area.out { display: none; }
+.choice { list-style: none; margin-left: -1.4em; }
+.tag, .case { display: inline-block; font-size: 12px; line-height: 1.5; padding: 0 6px; border-radius: 4px; background: #eef0f3; color: #3d4450; white-space: nowrap; }
+.case { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* The built tickets: folded, at the end. */
+.built > summary { cursor: pointer; list-style: none; }
+.built > summary::-webkit-details-marker { display: none; }
+.built > summary h2 { display: inline-block; }
+.built > summary h2::before { content: '▸ '; }
+.built[open] > summary h2::before { content: '▾ '; }
+
+/* The filters, built by the script at the page's end from what the tickets say. */
+.bar { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 10px 0 6px; margin-top: 12px; }
+.filters { border-bottom: 1px solid var(--line); padding: 0 0 8px; margin: 0 0 4px; display: grid; gap: 6px; }
+.bar .row, .filters .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.filters .label { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 3.6em; }
+.bar input[type="search"] { font: inherit; font-size: 14px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 16em; flex: 1; max-width: 26em; }
+.chip { font: inherit; font-size: 12.5px; line-height: 1.5; padding: 1px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
+.chip:hover { background: var(--tint); }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+.chip .n { opacity: .65; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.chip.none { opacity: .45; }
+.bar .shown { font-size: 13px; color: var(--muted); margin-left: auto; }
+.filters .more_toggle { color: var(--muted); border-style: dashed; }
+.filters details.more > summary { font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.filters details.more[open] > summary { margin-bottom: 4px; }
+</style>
+<style id="backlog-stages">
+.stage, .flag { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 0 7px; border-radius: 10px; white-space: nowrap; vertical-align: 1px; }
+.s-inbox { background: #eef0f3; color: #4a5260; }
+.s-to-design { background: #efe9fb; color: #5b3a9e; }
+.s-ready { background: #e6f0fb; color: #1c4f8a; }
+.s-building { background: #fdf3e1; color: #8a5a00; }
+.s-built { background: #e8f5e9; color: #2f6b32; }
+.f-blocked { background: #fbeceb; color: #b3261e; }
+.f-parked { background: #f1f1f1; color: #666666; }
+</style>
+</head>
+<body>
+<main class="doc" id="top">
+	<h1>Backlog</h1>
+	<p class="hint">What is planned for <code>gooder-pdf-viewer</code> and what is left for later. How an item is written, titled and settled: <a href="../../.github/instructions/backlogs.instructions.md">backlogs.instructions.md</a>. A title opens its item; an item's address is its number, <code>backlog.html#2</code>.</p>
+
+	<div class="bar" id="bar"></div>
+	<div class="filters" id="filters"></div>
+
+	<section class="area" id="area-viewer">
+		<h2>Viewer</h2>
+		<details class="item" id="1">
+			<summary><a class="num" href="#1">#1</a> <span class="title">Quote check: flag places whose text changed</span> <span class="state"><span class="stage s-to-design">To design</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="1_quote-check-flag-places-whose-text-changed.html">details</a> · <span class="tag">checks</span> <span class="tag">places</span></p>
+			<p><b>As is:</b> A place records the text it was taken from, its <code>quote</code>, but nothing compares it with the page. If the PDF is replaced, or a box was drawn in the wrong spot, the box sits on other text and nothing says so.</p>
+			<p><b>Proposal:</b> When a page renders, compare each place's quote with the text under its boxes, from the page's own text layer, and mark a place that does not match: on the page, in the sidebar, and to the host page (details).</p>
+		</details>
+		<details class="item" id="2">
+			<summary><a class="num" href="#2">#2</a> <span class="title">Sidebar: filter places by typing</span> <span class="state"><span class="stage s-inbox">Inbox</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="2_sidebar-filter-places-by-typing.html">details</a> · <span class="tag">sidebar</span> <span class="tag">search</span></p>
+			<p><b>As is:</b> With thousands of places, finding one means opening groups and pressing <b>Show more</b>; there is no way to type part of a label or a quote and see the matches.</p>
+			<p><b>Proposal:</b> A filter box at the top of the sidebar narrows every tab to the places whose label, quote or group matches what is typed, with the groups holding a match unfolded (details).</p>
+		</details>
+		<details class="item" id="4">
+			<summary><a class="num" href="#4">#4</a> <span class="title">Sidebar: keyboard navigation through places</span> <span class="state"><span class="stage s-inbox">Inbox</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="4_sidebar-keyboard-navigation-through-places.html">details</a> · <span class="tag">sidebar</span> <span class="tag">keyboard</span> <span class="tag">accessibility</span></p>
+			<p><b>As is:</b> Going through places one after another, as when checking many values in a row, takes a click each. Tab reaches every button, but there is no next and previous.</p>
+			<p><b>Proposal:</b> Arrow keys move the focus through the places listed in the sidebar, in their order, and show each one; Enter or Space adds the focused place to the highlights (details).</p>
+		</details>
+	</section>
+	<section class="area" id="area-catalogue-and-links">
+		<h2>Catalogue and links</h2>
+		<details class="item" id="3">
+			<summary><a class="num" href="#3">#3</a> <span class="title">Catalogue: places loaded per open file</span> <span class="state"><span class="stage s-inbox">Inbox</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="3_catalogue-places-loaded-per-open-file.html">details</a> · <span class="tag">catalogue</span> <span class="tag">loading</span> <span class="tag">performance</span></p>
+			<p><b>As is:</b> The whole catalogue, every place of every file, is fetched and checked before anything opens. With tens of thousands of places that is a large download and a long check, most of it for files the reader never opens.</p>
+			<p><b>Proposal:</b> Let a catalogue keep each file's places in a file of their own, fetched when that file is opened, while files, views and the place ids they list stay in the main catalogue (details).</p>
+		</details>
+	</section>
+	<section class="area" id="area-tooling-and-docs">
+		<h2>Tooling and docs</h2>
+		<details class="item" id="7">
+			<summary><a class="num" href="#7">#7</a> <span class="title">Release: first version on GitHub and npm</span> <span class="state"><span class="stage s-ready">Ready</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="7_release-first-version-on-github-and-npm.html">details</a> · <span class="tag">release</span></p>
+			<p><b>As is:</b> The library is built and every check passes, but it is only a folder on one machine: no git history, no repository online, no package on npm. A project can only copy it or link to it locally.</p>
+			<p><b>Proposal:</b> A git repository of its own on <code>main</code>, a public GitHub repository at the address <code>package.json</code> gives, and the first version on npm, which the first project that uses it installs from there (details).</p>
+		</details>
+	</section>
+
+	<details class="area built" id="built">
+		<summary><h2>Built</h2></summary>
+		<p class="hint">What the backlog has built, the newest first: each item as it stood when it was finished, with its details file, so the design and the reasons behind it can still be read and linked.</p>
+		<details class="item" id="6">
+			<summary><a class="num" href="#6">#6</a> <span class="title">Styling: custom properties and cascade layer</span> <span class="state"><span class="stage s-built">Built</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="6_styling-custom-properties-and-cascade-layer.html">details</a> · <span class="tag">styling</span></p>
+			<p><b>As is:</b> A host could change only a few colours and the sidebar's width, and overriding anything else meant matching the viewer's own selectors.</p>
+			<p><b>Proposal:</b> Custom properties for the type, corners, toolbar, controls, sidebar, boxes, highlights, focus and messages; the library's CSS, PDF.js's included, in one cascade layer, so a host's plain rule always wins (details).</p>
+		</details>
+		<details class="item" id="5">
+			<summary><a class="num" href="#5">#5</a> <span class="title">File requests: base address and request hook</span> <span class="state"><span class="stage s-built">Built</span></span></summary>
+			<p class="first_line">2026-12-17 · <a href="5_file-requests-base-address-and-request-hook.html">details</a> · <span class="tag">loading</span> <span class="tag">hosting</span></p>
+			<p><b>As is:</b> A file's path was always resolved against the catalogue's address, and a file was fetched with no headers or credentials, so files kept apart from the catalogue, or behind a sign-in or a CDN, could not be opened.</p>
+			<p><b>Proposal:</b> <code>baseUrl</code> overrides where paths are resolved, also for a catalogue given by URL; <code>resolveFile</code> returns each file's address, headers and credentials; <code>catalogueRequest</code> fetches the catalogue itself with headers or credentials (details).</p>
+		</details>
+	</details>
+</main>
+
+<script>
+// The filters over the tickets, read from what each ticket shows: its stage and flag in its title row, its tags in its first line, its area from the section it is in.
+// Nothing here is kept between visits, so a link to a ticket always finds it: the page opens with every ticket listed, the built ones folded at the end.
+(() => {
+	const STAGES = ['Inbox', 'To design', 'Ready', 'Building', 'Built'];
+	const GROUPS = [
+		{ key: 'stage', label: 'Stage' },
+		{ key: 'flag', label: 'Flag' },
+		{ key: 'area', label: 'Area' },
+		{ key: 'tags', label: 'Tags' },
+	];
+	let restShown = false;
+	const host = document.getElementById('filters');
+	const bar = document.getElementById('bar');
+	const state = { stage: new Set(), flag: new Set(), area: new Set(), tags: new Set(), words: [], view: 'titles' };
+	let tickets = [];
+
+	const text = (el) => el?.textContent.trim() ?? '';
+	function read() {
+		tickets = [...document.querySelectorAll('details.item')].map((el) => {
+			const section = el.closest('.area');
+			return {
+				el,
+				stage: [text(el.querySelector('summary .stage'))],
+				flag: [text(el.querySelector('summary .flag')) || 'none'],
+				area: [text(section?.querySelector('h2'))],
+				tags: [...el.querySelectorAll('.first_line .tag')].map(text),
+				text: el.textContent.toLowerCase(),
+			};
+		});
+	}
+	const passes = (ticket, except) =>
+		GROUPS.every(({ key }) => key === except || !state[key].size || ticket[key].some((value) => state[key].has(value))) && state.words.every((word) => ticket.text.includes(word));
+
+	function values(key) {
+		const counts = new Map();
+		for (const ticket of tickets) for (const value of ticket[key]) counts.set(value, (counts.get(value) ?? 0) + 1);
+		const found = [...counts.keys()];
+		if (key === 'stage') return STAGES.filter((stage) => counts.has(stage));
+		if (key === 'flag') return ['blocked', 'parked', 'none'].filter((flag) => counts.has(flag));
+		// The built tickets are folded in a section of their own, which the Built stage finds: it is no area.
+		if (key === 'area') return found.filter((area) => area !== 'Built');
+		return found.sort((a, b) => (a === 'none') - (b === 'none') || counts.get(b) - counts.get(a) || a.localeCompare(b));
+	}
+
+	function build() {
+		host.textContent = '';
+		bar.textContent = '';
+		const top = document.createElement('div');
+		top.className = 'row';
+		const search = Object.assign(document.createElement('input'), { type: 'search', placeholder: 'Search titles and text', ariaLabel: 'Search the tickets' });
+		search.value = state.words.join(' ');
+		search.addEventListener('input', () => {
+			state.words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+			apply();
+		});
+		top.append(search);
+		for (const [view, label, title] of [['titles', 'Titles', 'Each ticket as its title alone'], ['extended', 'Extended', 'Each ticket opened, with its text']]) {
+			const button = chip(label, null);
+			button.title = title;
+			button.dataset.view = view;
+			button.addEventListener('click', () => {
+				state.view = view;
+				for (const ticket of tickets) ticket.el.open = view === 'extended' && !ticket.el.classList.contains('out');
+				apply();
+			});
+			top.append(button);
+		}
+		const clear = chip('Clear filters', null);
+		clear.addEventListener('click', () => {
+			for (const { key } of GROUPS) state[key].clear();
+			state.words = [];
+			search.value = '';
+			apply();
+		});
+		const shown = Object.assign(document.createElement('span'), { className: 'shown' });
+		shown.id = 'shown';
+		top.append(clear, shown);
+		bar.append(top);
+		for (const { key, label, more, surface } of GROUPS) {
+			const row = document.createElement('div');
+			row.className = 'row';
+			const name = Object.assign(document.createElement('span'), { className: 'label', textContent: label });
+			for (const value of values(key)) {
+				const button = chip(value === 'none' ? 'neither' : value, 0);
+				button.dataset.group = key;
+				button.dataset.value = value;
+				button.addEventListener('click', () => {
+					if (state[key].has(value)) state[key].delete(value);
+					else state[key].add(value);
+					apply();
+				});
+				row.append(button);
+			}
+			if (surface) {
+				const buttons = [...row.querySelectorAll('.chip[data-group]')];
+				const first = surface.flatMap((value) => buttons.filter((button) => button.dataset.value === value));
+				for (const button of buttons) if (!first.includes(button)) button.classList.add('rest');
+				row.prepend(name, ...first);
+				const toggle = chip('', null);
+				toggle.classList.add('more_toggle');
+				toggle.addEventListener('click', () => {
+					restShown = !restShown;
+					apply();
+				});
+				row.append(toggle);
+				host.append(row);
+				continue;
+			}
+			if (!more) {
+				row.prepend(name);
+				host.append(row);
+				continue;
+			}
+			const fold = Object.assign(document.createElement('details'), { className: 'more' });
+			fold.append(Object.assign(document.createElement('summary'), { textContent: label }), row);
+			host.append(fold);
+		}
+	}
+	function chip(label, count) {
+		const button = Object.assign(document.createElement('button'), { type: 'button', className: 'chip', textContent: label });
+		button.setAttribute('aria-pressed', 'false');
+		if (count !== null) button.append(Object.assign(document.createElement('span'), { className: 'n' }));
+		return button;
+	}
+
+	function apply() {
+		const filtered = GROUPS.some(({ key }) => state[key].size) || state.words.length > 0;
+		let shown = 0;
+		for (const ticket of tickets) {
+			const out = !passes(ticket);
+			ticket.el.classList.toggle('out', out);
+			if (!out) shown++;
+		}
+		for (const section of document.querySelectorAll('.area')) {
+			const some = section.querySelector('details.item:not(.out)');
+			section.classList.toggle('out', !some);
+			// The built tickets are folded until a filter or a search finds one of them.
+			if (section.id === 'built' && filtered && some) section.open = true;
+		}
+		for (const toggle of host.querySelectorAll('.more_toggle')) {
+			const rest = toggle.parentElement.querySelectorAll('.chip.rest').length;
+			toggle.textContent = restShown ? 'less −' : `more + (${rest})`;
+			toggle.title = restShown ? 'Show only the tags on the surface' : 'Show every tag';
+			toggle.setAttribute('aria-expanded', String(restShown));
+		}
+		for (const button of host.querySelectorAll('.chip[data-group]')) {
+			const { group, value } = button.dataset;
+			if (button.classList.contains('rest')) button.hidden = !restShown && !state[group].has(value);
+			const count = tickets.filter((ticket) => ticket[group].includes(value) && passes(ticket, group)).length;
+			button.querySelector('.n').textContent = count;
+			button.classList.toggle('none', count === 0);
+			button.setAttribute('aria-pressed', String(state[group].has(value)));
+		}
+		for (const button of bar.querySelectorAll('.chip[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
+		const open = tickets.filter((ticket) => ticket.stage[0] !== 'Built').length;
+		document.getElementById('shown').textContent = filtered ? `${shown} of ${tickets.length} tickets` : `${open} open, ${tickets.length - open} built`;
+	}
+
+	/* A ticket asked for by a link: shown whatever the filters hide, opened, and brought into view. */
+	function showTicket(target) {
+		if (target.classList.contains('out')) {
+			for (const { key } of GROUPS) state[key].clear();
+			state.words = [];
+			build();
+			apply();
+		}
+		const section = target.closest('details.area');
+		if (section) section.open = true;
+		target.open = true;
+		requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+	}
+
+	/* A link to a ticket by the page's address, `#187`. */
+	function showTarget() {
+		const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+		if (target?.matches('details.item')) showTicket(target);
+	}
+
+	/* A ticket opened while the filters hide it was asked for, and is shown as a linked one is. The page itself never opens a hidden ticket. */
+	document.addEventListener(
+		'toggle',
+		(event) => {
+			const target = event.target;
+			if (target instanceof HTMLDetailsElement && target.open && target.matches('details.item.out')) showTicket(target);
+		},
+		true,
+	);
+
+	function start() {
+		read();
+		build();
+		apply();
+	}
+	start();
+	showTarget();
+	addEventListener('hashchange', showTarget);
+})();
+</script>
+</body>
+</html>

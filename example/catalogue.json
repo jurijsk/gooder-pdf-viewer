@@ -1,0 +1,202 @@
+{
+	"files": [
+		{
+			"id": "annual-report-2025",
+			"path": "annual-report-2025.pdf",
+			"title": "Example Ltd, annual report 2025",
+			"publisher": "Example Ltd"
+		},
+		{
+			"id": "field-notes",
+			"path": "field-notes.pdf",
+			"title": "Field notes"
+		}
+	],
+	"places": [
+		{
+			"id": "revenue-total",
+			"file": "annual-report-2025",
+			"page": 1,
+			"rect": [
+				72,
+				193.99,
+				119.82,
+				10.17
+			],
+			"quote": "Total revenue 4.2 million",
+			"label": "Revenue, 2025",
+			"group": "Finance/Results",
+			"reviewed": true
+		},
+		{
+			"id": "costs-total",
+			"file": "annual-report-2025",
+			"page": 1,
+			"rect": [
+				72,
+				211.99,
+				129.6,
+				10.17
+			],
+			"quote": "Operating costs 3.6 million",
+			"label": "Costs, 2025",
+			"group": "Finance/Results"
+		},
+		{
+			"id": "net-result",
+			"file": "annual-report-2025",
+			"page": 1,
+			"rect": [
+				72,
+				229.99,
+				99.64,
+				10.17
+			],
+			"quote": "Net result 0.6 million",
+			"label": "Net result",
+			"group": "Finance"
+		},
+		{
+			"id": "staff-north",
+			"file": "annual-report-2025",
+			"page": 2,
+			"rect": [
+				300,
+				123.99,
+				12.23,
+				10.17
+			],
+			"quote": "41",
+			"label": "Staff, north site",
+			"group": "Staff"
+		},
+		{
+			"id": "staff-south",
+			"file": "annual-report-2025",
+			"page": 2,
+			"rect": [
+				300,
+				141.99,
+				12.23,
+				10.17
+			],
+			"quote": "77",
+			"label": "Staff, south site",
+			"group": "Staff"
+		},
+		{
+			"id": "training-records",
+			"file": "annual-report-2025",
+			"boxes": [
+				{
+					"page": 2,
+					"rect": [
+						72,
+						193.99,
+						273.88,
+						10.17
+					]
+				},
+				{
+					"page": 2,
+					"rect": [
+						72,
+						207.99,
+						243.98,
+						10.17
+					]
+				}
+			],
+			"quote": "Every site keeps its own records of training hours, which the head office collects at the end of each quarter.",
+			"label": "Training records",
+			"group": "Staff"
+		},
+		{
+			"id": "openings-2026",
+			"file": "annual-report-2025",
+			"page": 3,
+			"rect": [
+				727.72,
+				72,
+				10.17,
+				139.43
+			],
+			"quote": "Planned openings in 2026: 2",
+			"label": "Openings planned"
+		},
+		{
+			"id": "water-temperature",
+			"file": "field-notes",
+			"page": 1,
+			"rect": [
+				72,
+				121.99,
+				158.96,
+				10.17
+			],
+			"quote": "Water temperature 14.5 degrees",
+			"label": "Water temperature"
+		},
+		{
+			"id": "wind",
+			"file": "field-notes",
+			"page": 1,
+			"rect": [
+				72,
+				139.99,
+				123.49,
+				10.17
+			],
+			"quote": "Wind from the west, light."
+		}
+	],
+	"views": [
+		{
+			"id": "topics",
+			"title": "Topics",
+			"tree": [
+				{
+					"name": "Finance",
+					"children": [
+						{
+							"name": "Results",
+							"places": [
+								"revenue-total",
+								"costs-total"
+							]
+						}
+					],
+					"places": [
+						"net-result"
+					]
+				},
+				{
+					"name": "Staff",
+					"places": [
+						"staff-north",
+						"staff-south",
+						"training-records"
+					]
+				},
+				{
+					"name": "Outdoors",
+					"children": [
+						{
+							"name": "Weather",
+							"places": [
+								"water-temperature",
+								"wind"
+							]
+						}
+					]
+				},
+				{
+					"name": "Plans",
+					"places": [
+						"openings-2026"
+					]
+				}
+			]
+		}
+	]
+}

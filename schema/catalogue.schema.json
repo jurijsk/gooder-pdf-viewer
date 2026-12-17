@@ -1,0 +1,194 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://unpkg.com/gooder-pdf-viewer/schema/catalogue.schema.json",
+	"title": "gooder-pdf-viewer catalogue",
+	"description": "Files, the places in them, and views that arrange the places. Fields beyond the ones described here are the project's own: the viewer keeps them and hands them back to the host page.",
+	"type": "object",
+	"required": ["files", "places"],
+	"properties": {
+		"files": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/file"
+			},
+			"description": "File ids are unique within the catalogue."
+		},
+		"places": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/place"
+			},
+			"description": "Place ids are unique within the catalogue."
+		},
+		"views": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/view"
+			},
+			"description": "Each view is shown as a tab of its own beside the list of files. View ids are unique within the catalogue."
+		}
+	},
+	"$defs": {
+		"file": {
+			"type": "object",
+			"required": ["id", "path"],
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The viewer only matches it."
+				},
+				"path": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Path or URL of the PDF, relative to the catalogue."
+				},
+				"title": {
+					"type": "string"
+				}
+			}
+		},
+		"place": {
+			"type": "object",
+			"required": ["id", "file"],
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The viewer only matches it."
+				},
+				"file": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Id of the file the place is in."
+				},
+				"page": {
+					"type": "integer",
+					"minimum": 1,
+					"description": "1-based page number of the place's one box, or of the place itself when it has no rect."
+				},
+				"rect": {
+					"$ref": "#/$defs/box/properties/rect",
+					"description": "The place's one box. Without it the place is its whole page: it is listed and opens at the page, but no box is drawn."
+				},
+				"boxes": {
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/box"
+					},
+					"description": "The place's boxes, in place of page and rect: a quote that wraps over lines, or runs onto the next page."
+				},
+				"quote": {
+					"type": "string",
+					"description": "The text printed in the box, as the PDF has it."
+				},
+				"label": {
+					"type": "string",
+					"description": "What the project says about the place, shown in the sidebar."
+				},
+				"group": {
+					"type": "string",
+					"description": "Where the place is listed under its file in the sidebar: group names separated by '/', such as 'results/blood', nest one inside another. Places without one are listed on their own, in reading order."
+				}
+			},
+			"oneOf": [
+				{
+					"required": ["page"],
+					"not": {
+						"required": ["boxes"]
+					}
+				},
+				{
+					"required": ["boxes"],
+					"not": {
+						"anyOf": [
+							{
+								"required": ["page"]
+							},
+							{
+								"required": ["rect"]
+							}
+						]
+					}
+				}
+			]
+		},
+		"box": {
+			"type": "object",
+			"required": ["page", "rect"],
+			"properties": {
+				"page": {
+					"type": "integer",
+					"minimum": 1,
+					"description": "1-based page number."
+				},
+				"rect": {
+					"type": "array",
+					"prefixItems": [
+						{
+							"type": "number"
+						},
+						{
+							"type": "number"
+						},
+						{
+							"type": "number",
+							"minimum": 0
+						},
+						{
+							"type": "number",
+							"minimum": 0
+						}
+					],
+					"minItems": 4,
+					"maxItems": 4,
+					"description": "[x, y, width, height] in PDF points (1/72 inch), measured from the top-left corner of the page as it is displayed, after the page's own rotation."
+				}
+			}
+		},
+		"view": {
+			"type": "object",
+			"required": ["id", "tree"],
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"title": {
+					"type": "string",
+					"description": "The tab's name; the id when there is none."
+				},
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/node"
+					}
+				}
+			}
+		},
+		"node": {
+			"type": "object",
+			"required": ["name"],
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"children": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/node"
+					}
+				},
+				"places": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"description": "Ids of places listed under this branch. A place may be listed in any number of branches and views."
+				}
+			}
+		}
+	}
+}

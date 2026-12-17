@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release: first version on GitHub and npm</title>
+<style>
+:root { --text: #1b1b1b; --muted: #5a5a5a; --line: #d6d6d6; --surface: #ffffff; --brand: #1c467b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.doc { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 20px 0 6px; }
+.first_line, .hint { color: var(--muted); font-size: 14px; }
+a { color: var(--brand); }
+code { font-size: 13px; }
+li { margin: 4px 0; }
+li.choice { list-style: none; margin-left: -20px; }
+</style>
+<style id="backlog-stages">
+.stage, .flag { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 0 7px; border-radius: 10px; white-space: nowrap; vertical-align: 1px; }
+.s-inbox { background: #eef0f3; color: #4a5260; }
+.s-to-design { background: #efe9fb; color: #5b3a9e; }
+.s-ready { background: #e6f0fb; color: #1c4f8a; }
+.s-building { background: #fdf3e1; color: #8a5a00; }
+.s-built { background: #e8f5e9; color: #2f6b32; }
+.f-blocked { background: #fbeceb; color: #b3261e; }
+.f-parked { background: #f1f1f1; color: #666666; }
+</style>
+</head>
+<body>
+<main class="doc">
+	<h1>Release: first version on GitHub and npm</h1>
+	<p class="first_line"><a href="backlog.html#7"><b>#7</b></a> · <span class="stage s-ready">Ready</span> · 2026-12-17</p>
+
+	<h2 id="as-is">As is</h2>
+	<p>The library is built, and its checks, unit tests, build and browser tests pass on Linux and Windows. But it is only a folder on one machine: it has no git history, no repository online and no package on npm. A project that wants it can only copy the folder or link to it locally, and nobody else can read it, install it or report a problem.</p>
+	<p>The name <code>gooder-pdf-viewer</code> was still free on npm on 2026-12-17.</p>
+
+	<h2 id="to-be">To be</h2>
+	<ul>
+		<li>The library is a git repository of its own, in a folder outside every project that uses it, its history starting on <code>main</code>.</li>
+		<li>Before the first commit, nothing in the repository names a project that uses it: a search for each such project's name finds nothing, and any notes written for one are deleted.</li>
+		<li>A public GitHub repository, <code>jurijsk/gooder-pdf-viewer</code>, holds it, at the address <a href="../../package.json">package.json</a> already gives for <code>repository</code>, <code>homepage</code> and <code>bugs</code>.</li>
+		<li><code>npm pack --dry-run</code> lists only <code>dist/</code>, <code>schema/</code>, <code>THIRD_PARTY_NOTICES.md</code>, the README, the licence and <code>package.json</code>.</li>
+		<li>Version 0.1.0 is on npm: the mount function's API is still being settled, and a minor version under 1.0 may change it. In an empty folder, <code>npm install gooder-pdf-viewer</code> installs it, and the ready page copied from <code>node_modules/gooder-pdf-viewer/dist/viewer/</code> opens a catalogue served beside it.</li>
+		<li>The first project that uses the library installs it from npm, not from a link to this folder.</li>
+		<li>Every version is published by hand, with <code>npm publish</code> on the editor's machine, once every check in <a href="../../.github/copilot-instructions.md">copilot-instructions.md</a>'s table passes there. GitHub runs no workflow.</li>
+	</ul>
+
+	<h3 id="steps">Steps</h3>
+	<ol>
+		<li>Search the repository for the names of the projects that use it; delete the notes written for them.</li>
+		<li><code>git init -b main</code>, then run every check in <a href="../../.github/copilot-instructions.md">copilot-instructions.md</a>'s table, then make the first commit.</li>
+		<li>Create the GitHub repository and push <code>main</code>.</li>
+		<li>Check the package's contents with <code>npm pack --dry-run</code>.</li>
+		<li>Sign in to npm (<code>npm login</code>), publish (<code>npm publish</code> runs the build first, through <code>prepublishOnly</code>), then tag the commit with the version and push the tag.</li>
+		<li>Install the published package in an empty folder and open the ready page.</li>
+	</ol>
+
+</main>
+</body>
+</html>

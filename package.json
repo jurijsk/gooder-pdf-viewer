@@ -1,0 +1,78 @@
+{
+	"name": "gooder-pdf-viewer",
+	"version": "0.1.0",
+	"description": "A PDF viewer opened from a catalogue of documents and the places taken from them: link to a place by id, see every cited place in a sidebar.",
+	"keywords": [
+		"catalogue",
+		"citations",
+		"highlights",
+		"pdf",
+		"pdf.js",
+		"viewer"
+	],
+	"homepage": "https://github.com/jurijsk/gooder-pdf-viewer#readme",
+	"bugs": {
+		"url": "https://github.com/jurijsk/gooder-pdf-viewer/issues"
+	},
+	"license": "MIT",
+	"author": "Jurijs Kovzels",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/jurijsk/gooder-pdf-viewer.git"
+	},
+	"files": [
+		"dist",
+		"schema",
+		"THIRD_PARTY_NOTICES.md"
+	],
+	"type": "module",
+	"sideEffects": [
+		"*.css"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./style.css": "./dist/gooder-pdf-viewer.css",
+		"./catalogue.schema.json": "./schema/catalogue.schema.json",
+		"./pdfjs/*": "./dist/pdfjs/*",
+		"./viewer/*": "./dist/viewer/*",
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"dev": "vp dev",
+		"build": "vp pack && vp build && node scripts/build-assets.ts",
+		"test": "vp test",
+		"test:e2e": "playwright test",
+		"check": "vp check",
+		"prepublishOnly": "npm run build",
+		"check:backlog": "node .meta/scripts/check-backlog-stages-cli.ts"
+	},
+	"dependencies": {
+		"pdfjs-dist": "^6.5.438"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.0",
+		"@types/node": "^26.6.5",
+		"typescript": "^7.0.2",
+		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.4000",
+		"vite-plus": "1.11.0"
+	},
+	"overrides": {
+		"vite": "$vite"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "npm",
+			"version": ">=10",
+			"onFail": "warn"
+		}
+	},
+	"engines": {
+		"node": ">=22.18"
+	}
+}

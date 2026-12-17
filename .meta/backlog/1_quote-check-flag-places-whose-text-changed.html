@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quote check: flag places whose text changed</title>
+<style>
+:root { --text: #1b1b1b; --muted: #5a5a5a; --line: #d6d6d6; --surface: #ffffff; --brand: #1c467b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.doc { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 20px 0 6px; }
+.first_line, .hint { color: var(--muted); font-size: 14px; }
+a { color: var(--brand); }
+code { font-size: 13px; }
+li { margin: 4px 0; }
+li.choice { list-style: none; margin-left: -20px; }
+</style>
+<style id="backlog-stages">
+.stage, .flag { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 0 7px; border-radius: 10px; white-space: nowrap; vertical-align: 1px; }
+.s-inbox { background: #eef0f3; color: #4a5260; }
+.s-to-design { background: #efe9fb; color: #5b3a9e; }
+.s-ready { background: #e6f0fb; color: #1c4f8a; }
+.s-building { background: #fdf3e1; color: #8a5a00; }
+.s-built { background: #e8f5e9; color: #2f6b32; }
+.f-blocked { background: #fbeceb; color: #b3261e; }
+.f-parked { background: #f1f1f1; color: #666666; }
+</style>
+</head>
+<body>
+<main class="doc">
+	<h1>Quote check: flag places whose text changed</h1>
+	<p class="first_line"><a href="backlog.html#1"><b>#1</b></a> · <span class="stage s-to-design">To design</span> · 2026-12-17</p>
+
+	<h3>Related tickets</h3>
+	<ul>
+		<li><span class="stage s-inbox">Inbox</span> <b>#3</b> <a href="3_catalogue-places-loaded-per-open-file.html">Catalogue: places loaded per open file</a>: loads a file's places later; a check runs on the places that are loaded</li>
+		<li><span class="stage s-inbox">Inbox</span> <b>#2</b> <a href="2_sidebar-filter-places-by-typing.html">Sidebar: filter places by typing</a>: a filter could show only the places that failed the check</li>
+	</ul>
+
+	<h2 id="as-is">As is</h2>
+	<p>A place records the text it was taken from, its <code>quote</code>. If the PDF is replaced, or a box was drawn in the wrong spot, the box no longer sits on that text, and nothing says so. The reader trusts a box that points at something else.</p>
+	<p>This matters most where places are made by people as bookmarks. Someone reviewing a document marks the passages to come back to; next time they open it, a place whose quote no longer matches the text under it tells them the document changed there. For example: reviewing an employment contract, you mark your salary and ask for changes elsewhere. The revised contract comes back, and the salary has changed too. The viewer should tell you, without you rereading the whole thing. It is also the simplest check that a citation is grounded: the cited place says what it is cited for.</p>
+
+	<h2 id="to-be">To be</h2>
+	<ul>
+		<li>When a page renders, the viewer reads the text under each place's boxes from the page's own text layer, and compares it with the place's <code>quote</code>. PDF.js already extracts that text for search and selection, so this needs no extra reading of the file.</li>
+		<li>The comparison ignores what is not a change: runs of white space, line breaks and hyphens at line ends, ligatures, and the order PDF.js gives text in.</li>
+		<li>A place whose quote does not match is marked: its boxes drawn in a warning colour, and a warning beside it in the sidebar showing the quote and the text found.</li>
+		<li>A place without a quote, or without a box, is not checked.</li>
+		<li>The host page hears about mismatches, with the place and the text found, so it can record them or ask the reader to fix the place.</li>
+		<li>Pages are checked as they render, so a long file costs nothing until its pages are seen. The host may ask for a whole file to be checked.</li>
+	</ul>
+
+	<h2 id="open-questions">Open questions</h2>
+	<p><b>How close must the text be to count as a match?</b></p>
+	<ul>
+		<li class="choice"><input type="checkbox"> Exact, after the normalising above (recommended)</li>
+		<li class="choice"><input type="checkbox"> A similarity above a threshold, for scans whose text comes from OCR</li>
+	</ul>
+	<p><b>Should the viewer suggest where the quote is now, if it finds it elsewhere on the page or in the file?</b></p>
+	<ul>
+		<li class="choice"><input type="checkbox"> Yes, on the same page only</li>
+		<li class="choice"><input type="checkbox"> Yes, anywhere in the file</li>
+		<li class="choice"><input type="checkbox"> No, only report the mismatch (recommended)</li>
+	</ul>
+	<p><b>What happens on a page that has no text layer, such as a scan without OCR?</b></p>
+	<ul>
+		<li class="choice"><input type="checkbox"> Say the place could not be checked (recommended)</li>
+		<li class="choice"><input type="checkbox"> Stay quiet</li>
+	</ul>
+</main>
+</body>
+</html>

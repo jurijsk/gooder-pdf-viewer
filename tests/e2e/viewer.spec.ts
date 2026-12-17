@@ -1,0 +1,341 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const viewerUrl = (query: string) => `/viewer/?catalogue=../catalogue.json&${query}`;
+
+/** How well the focused mark covers the text the PDF.js text layer puts under its quote: 1 is a perfect match. */
+async function focusOverlap(page: Page, quote: string): Promise<number> {
+	return page.evaluate((quote) => {
+		const mark = document.querySelector('.place_mark.is_focus') as HTMLElement;
+		const pageDiv = mark.closest('.page') as HTMLElement;
+		const markRect = mark.getBoundingClientRect();
+		const inner = { left: markRect.left + 2, top: markRect.top + 2, right: markRect.right - 2, bottom: markRect.bottom - 2 };
+		const spans = [...pageDiv.querySelectorAll('.textLayer span')].filter((span) => {
+			const text = span.textContent?.trim() ?? '';
+			return text.length > 1 && quote.includes(text) && !span.querySelector('span');
+		});
+		const union = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+		for (const span of spans) {
+			const rect = span.getBoundingClientRect();
+			union.left = Math.min(union.left, rect.left);
+			union.top = Math.min(union.top, rect.top);
+			union.right = Math.max(union.right, rect.right);
+			union.bottom = Math.max(union.bottom, rect.bottom);
+		}
+		const width = Math.max(0, Math.min(inner.right, union.right) - Math.max(inner.left, union.left));
+		const height = Math.max(0, Math.min(inner.bottom, union.bottom) - Math.max(inner.top, union.top));
+		const area = (box: typeof inner) => (box.right - box.left) * (box.bottom - box.top);
+		const shared = width * height;
+		return shared / (area(inner) + area(union) - shared);
+	}, quote);
+}
+
+const highlightLabels = (page: Page) => page.locator('.highlights .show .name');
+const focusedRow = (page: Page) => page.locator('.tree button[data-place][aria-current="true"]');
+
+test.describe('ready page', () => {
+	test('opens at a place, with every place of its file marked and listed', async ({ page }) => {
+		await page.goto(viewerUrl('place=costs-total'));
+		const selected = page.locator('.place_mark.is_focus');
+		await expect(selected).toHaveCount(1);
+		await expect(selected.locator('.number')).toHaveCount(0);
+		await expect(page.locator('.highlights')).toBeHidden();
+		await expect(page.locator('.page[data-page-number="1"] .place_mark')).toHaveCount(3);
+		await expect(page.locator('.file_places button[data-place]')).toHaveCount(4);
+		await expect(page.locator('.file_places [aria-current="true"] .name')).toHaveText('Costs, 2025');
+		await expect(page.locator('.file.is_open .file_name .name')).toHaveText('Example Ltd, annual report 2025');
+		await expect(page).toHaveTitle('Example Ltd, annual report 2025');
+		await expect(page.locator('.page[data-page-number="1"] .textLayer span').first()).toBeAttached();
+		expect(await focusOverlap(page, 'Operating costs 3.6 million')).toBeGreaterThan(0.75);
+		await expect(selected).toBeInViewport();
+	});
+
+	test('places the box right on a page turned a quarter', async ({ page }) => {
+		await page.goto(viewerUrl('place=openings-2026'));
+		await expect(page.locator('.page[data-page-number="3"] .place_mark.is_focus')).toHaveCount(1);
+		await expect(page.locator('.page[data-page-number="3"] .textLayer span').first()).toBeAttached();
+		expect(await focusOverlap(page, 'Planned openings in 2026: 2')).toBeGreaterThan(0.75);
+		await expect(page.locator('.place_mark.is_focus')).toBeInViewport();
+	});
+
+	test('draws every box of a place that spans two lines', async ({ page }) => {
+		await page.goto(viewerUrl('place=training-records'));
+		const boxes = page.locator('.page[data-page-number="2"] .place_mark[data-place="training-records"]');
+		await expect(boxes).toHaveCount(2);
+		await expect(page.locator('.page[data-page-number="2"] .place_mark.is_focus')).toHaveCount(2);
+		const [first, second] = [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()];
+		expect(second!.y).toBeGreaterThan(first!.y + first!.height / 2);
+		await page.locator('.place_mark[data-place="staff-north"]').click({ force: true });
+		await boxes.nth(1).click({ force: true });
+		await expect(focusedRow(page)).toHaveAttribute('data-place', 'training-records');
+	});
+
+	test('takes the label from the link, while that place stays in focus', async ({ page }) => {
+		await page.goto(viewerUrl('place=net-result&label=Result%20of%20the%20year'));
+		await expect(focusedRow(page).locator('.name')).toHaveText('Result of the year');
+		await expect(page.locator('.place_label')).toHaveCount(0);
+		await page.locator('.place_mark[data-place="revenue-total"]').click({ force: true });
+		await expect(focusedRow(page).locator('.name')).toHaveText('Revenue, 2025');
+		await page.locator('.file_places button[data-place="net-result"]').click();
+		await expect(focusedRow(page).locator('.name')).toHaveText('Net result');
+	});
+
+	test('choosing a place in the list or on the page selects it and updates the address', async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total'));
+		await page.locator('summary[data-node="files\u001fannual-report-2025\u001fStaff"]').click();
+		await page.locator('.file_places button[data-place="staff-south"]').click();
+		await expect(page.locator('.page[data-page-number="2"] .place_mark.is_focus')).toHaveAttribute('data-place', 'staff-south');
+		await expect(page).toHaveURL(/\?place=staff-south&catalogue=/);
+		await page.locator('.page[data-page-number="2"] .place_mark[data-place="staff-north"]').click({ force: true });
+		await expect(focusedRow(page)).toHaveAttribute('data-place', 'staff-north');
+		await expect(page.locator('.highlights')).toBeHidden();
+	});
+
+	test('keeps highlights apart from the place in focus', async ({ page }) => {
+		await page.goto(viewerUrl('place=costs-total&highlight=revenue-total,net-result'));
+		await expect(highlightLabels(page)).toHaveText(['1Revenue, 2025', '2Net result']);
+		await expect(page.locator('.highlights h2 .count')).toHaveText('2');
+		await expect(page.locator('.place_mark[data-place="revenue-total"]')).toHaveClass(/is_highlighted/);
+		await expect(page.locator('.place_mark[data-place="revenue-total"] .number')).toHaveText('1');
+		await expect(page.locator('.place_mark[data-place="net-result"] .number')).toHaveText('2');
+		await expect(page.locator('.place_mark[data-place="costs-total"]')).toHaveClass(/is_focus/);
+		await expect(page.locator('.place_mark[data-place="costs-total"]')).not.toHaveClass(/is_highlighted/);
+
+		await page.locator('.place_mark[data-place="revenue-total"]').click({ force: true });
+		await expect(page.locator('.place_mark[data-place="revenue-total"]')).toHaveClass(/is_focus/);
+		await expect(highlightLabels(page)).toHaveText(['1Revenue, 2025', '2Net result']);
+		await expect(page).toHaveURL(/\?place=revenue-total&highlight=revenue-total%2Cnet-result/);
+
+		await page.locator('[data-toggle-highlight="costs-total"]').click();
+		await expect(highlightLabels(page)).toHaveText(['1Revenue, 2025', '2Net result', '3Costs, 2025']);
+		await expect(page.locator('li.place:has(button[data-place="costs-total"]) .highlight_toggle')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page).toHaveURL(/highlight=revenue-total%2Cnet-result%2Ccosts-total/);
+
+		await page.locator('.highlights [data-toggle-highlight="revenue-total"]').click();
+		await expect(highlightLabels(page)).toHaveText(['1Net result', '2Costs, 2025']);
+		await expect(page.locator('.place_mark[data-place="net-result"] .number')).toHaveText('1');
+		await expect(page.locator('.place_mark[data-place="revenue-total"]')).toHaveClass(/is_focus/);
+
+		await page.locator('.highlights .clear').click();
+		await expect(page.locator('.highlights')).toBeHidden();
+		await expect(page.locator('.place_mark.is_highlighted')).toHaveCount(0);
+		await expect(page).toHaveURL(/\?place=revenue-total&catalogue=/);
+	});
+
+	test('lets clicks through to the text, choosing the smallest box under the pointer', async ({ page }) => {
+		await page.goto(viewerUrl('file=annual-report-2025'));
+		const revenue = page.locator('.place_mark[data-place="revenue-total"]');
+		await expect(revenue).toHaveCSS('pointer-events', 'none');
+		await expect(page.locator('.page[data-page-number="1"] .textLayer span').first()).toBeAttached();
+		await expect(revenue).toBeVisible();
+		const box = (await revenue.boundingBox())!;
+		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+		await expect(revenue).toHaveClass(/is_focus/);
+		await page.mouse.click(box.x + box.width + 200, box.y + box.height / 2);
+		await expect(revenue).toHaveClass(/is_focus/);
+	});
+
+	test('a highlight in another file shows its file, and opens it', async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total&highlight=wind'));
+		await expect(page.locator('.highlights button[data-place="wind"] .file')).toHaveText('Field notes');
+		await page.locator('.highlights button[data-place="wind"]').click();
+		await expect(page).toHaveTitle('Field notes');
+		await expect(page.locator('.place_mark[data-place="wind"]')).toHaveClass(/is_focus/);
+		await expect(page.locator('.place_mark[data-place="wind"] .number')).toHaveText('1');
+		await expect(page.locator('.highlights button[data-place="wind"] .file')).toHaveCount(0);
+	});
+
+	test('opens with highlights alone, at the first one', async ({ page }) => {
+		await page.goto(viewerUrl('highlight=staff-south,water-temperature'));
+		await expect(page.locator('.page[data-page-number="2"] .place_mark[data-place="staff-south"]')).toHaveClass(/is_highlighted/);
+		await expect(page.locator('.place_mark[data-place="staff-south"]')).toBeInViewport();
+		await expect(page.locator('.place_mark.is_focus')).toHaveCount(0);
+		await expect(highlightLabels(page)).toHaveText(['1Staff, south site', '2Water temperature']);
+	});
+
+	test('lists every file, and opens another one from the list', async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total'));
+		const files = page.locator('.tree > li.file');
+		await expect(files).toHaveCount(2);
+		await expect(files.nth(1).locator('.count')).toHaveText('2');
+		await page.locator('.file_name[data-file="field-notes"]').click();
+		await expect(page.locator('.file.is_open .file_name')).toHaveAttribute('data-file', 'field-notes');
+		await expect(page.locator('.file_places li')).toHaveCount(2);
+		await expect(page.locator('.page[data-page-number="1"] .place_mark')).toHaveCount(2);
+		await expect(page).toHaveURL(/\?file=field-notes&catalogue=/);
+		await expect(page).toHaveTitle('Field notes');
+		await page.locator('.file_places button[data-place="wind"]').click();
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'wind');
+		await page.locator('.file_name[data-file="field-notes"]').click();
+		await expect(page.locator('.file_places')).toHaveCount(0);
+		await expect(page.locator('.file_name[data-file="field-notes"]')).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('shows each view as a tab, with its tree folded around the selected place', async ({ page }) => {
+		await page.goto(viewerUrl('place=costs-total&view=topics'));
+		const tabs = page.locator('.tabs [role="tab"]');
+		await expect(tabs).toHaveText(['Files', 'Topics']);
+		await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+		const topLevel = page.locator('.tree > li.node > details > summary .name');
+		await expect(topLevel).toHaveText(['Finance', 'Staff', 'Outdoors', 'Plans']);
+		await expect(page.locator('summary[data-node="topics\u001fFinance"] .count')).toHaveText('3');
+		await expect(page.locator('summary[data-node="topics\u001fFinance\u001fResults"] + .node_places button[aria-current="true"]')).toHaveAttribute('data-place', 'costs-total');
+		await expect(page.locator('details:has(> summary[data-node="topics\u001fStaff"])')).not.toHaveAttribute('open');
+		await expect(page.locator('.tree button[data-place]')).toHaveCount(3);
+
+		await page.locator('summary[data-node="topics\u001fStaff"]').click();
+		await expect(page.locator('.tree button[data-place]')).toHaveCount(6);
+		await tabs.nth(0).click();
+		await expect(page.locator('.file.is_open .file_name')).toHaveAttribute('data-file', 'annual-report-2025');
+		await tabs.nth(1).click();
+		await expect(page.locator('.tree button[data-place]')).toHaveCount(6);
+	});
+
+	test('a view can open a place in another file', async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total&view=topics'));
+		await page.locator('summary[data-node="topics\u001fOutdoors"]').click();
+		await page.locator('summary[data-node="topics\u001fOutdoors\u001fWeather"]').click();
+		const water = page.locator('.tree button[data-place="water-temperature"]');
+		await expect(water.locator('.file')).toHaveText('Field notes');
+		await water.click();
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'water-temperature');
+		await expect(page.locator('.highlights')).toBeHidden();
+		await expect(page).toHaveTitle('Field notes');
+		await expect(page).toHaveURL(/\?place=water-temperature&catalogue=.*&view=topics/);
+		await expect(page.locator('.tree button[data-place="water-temperature"] .file')).toHaveCount(0);
+		await expect(page.locator('.tree button[data-place="water-temperature"]')).toHaveAttribute('aria-current', 'true');
+	});
+
+	test('opens a file at a page and zoom, with a search made', async ({ page }) => {
+		await page.goto(viewerUrl('file=annual-report-2025&page=2&zoom=150&find=training'));
+		await expect(page.locator('.zoom_level')).toHaveText('150%');
+		await expect(page.locator('.page_number')).toHaveValue('2');
+		await expect(page.locator('.search')).toHaveValue('training');
+		await expect(page.locator('.page[data-page-number="2"] .textLayer .highlight')).toHaveCount(1);
+		await expect(page.locator('.highlights')).toBeHidden();
+	});
+
+	test('says what is wrong with a link', async ({ page }) => {
+		await page.goto(viewerUrl('file=missing'));
+		await expect(page.locator('.message')).toHaveText('There is no file "missing" in the catalogue.');
+		await page.goto(viewerUrl('place=nowhere'));
+		await expect(page.locator('.message')).toHaveText('There is no place "nowhere" in the catalogue.');
+		await page.goto(viewerUrl('file=field-notes&place=revenue-total'));
+		await expect(page.locator('.message')).toHaveText('The place "revenue-total" is in the file "annual-report-2025", not "field-notes".');
+	});
+
+	test('finds the files of a catalogue kept elsewhere through the base address', async ({ page }) => {
+		await page.goto('/viewer/?catalogue=../moved/catalogue.json&place=wind');
+		await expect(page.locator('.message')).toContainText('could not be opened from http://localhost:4173/moved/field-notes.pdf');
+		await page.goto('/viewer/?catalogue=../moved/catalogue.json&base=../&place=wind');
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'wind');
+		await expect(page.locator('.message')).toBeHidden();
+	});
+
+	test('explains itself when opened without a place or file', async ({ page }) => {
+		await page.goto('/viewer/');
+		await expect(page.locator('.usage')).toContainText('?place=');
+	});
+
+	test('the toolbar pages and zooms', async ({ page }) => {
+		await page.goto(viewerUrl('file=annual-report-2025&zoom=100'));
+		await expect(page.locator('.page_count')).toHaveText('/ 3');
+		await page.getByTitle('Next page').click();
+		await expect(page.locator('.page_number')).toHaveValue('2');
+		await page.getByTitle('Zoom in').click();
+		await expect(page.locator('.zoom_level')).toHaveText('110%');
+		await page.getByTitle('Files and places').click();
+		await expect(page.locator('.places')).toBeHidden();
+	});
+});
+
+test.describe('mount function in a host page', () => {
+	test('opens, is driven by the host, and tells the host what the reader chose', async ({ page }) => {
+		await page.goto('/host/');
+		await expect(page.locator('.file.is_open .file_name .name')).toHaveText('Field notes');
+		await expect.poll(() => page.evaluate(() => (window as any).events.map((entry: any) => entry.name))).toEqual(['file']);
+
+		await page.evaluate(() => (window as any).viewer.open({ place: 'net-result', highlight: ['staff-north'] }));
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'net-result');
+		expect(await page.evaluate(() => (window as any).viewer.highlights().map((place: any) => place.id))).toEqual(['staff-north']);
+
+		await page.locator('.place_mark[data-place="revenue-total"]').click({ force: true });
+		const chosen = await page.evaluate(() => (window as any).events.at(-1));
+		expect(chosen.name).toBe('place');
+		expect(chosen.event.file.publisher).toBe('Example Ltd');
+		expect(chosen.event.place).toMatchObject({ id: 'revenue-total', file: 'annual-report-2025', page: 1, reviewed: true });
+
+		await page.locator('[data-toggle-highlight="revenue-total"]').click();
+		const changed = await page.evaluate(() => (window as any).events.at(-1));
+		expect(changed.name).toBe('highlights');
+		expect(changed.event.highlights.map((place: any) => place.id)).toEqual(['staff-north', 'revenue-total']);
+		await page.evaluate(() => (window as any).viewer.setHighlights(['wind']));
+		await expect(highlightLabels(page)).toHaveText(['1Wind from the west, light.']);
+
+		await page.locator('.file_name[data-file="field-notes"]').click();
+		await expect(page.locator('.file.is_open .file_name .name')).toHaveText('Field notes');
+		const opened = await page.evaluate(() => (window as any).events.filter((entry: any) => entry.name === 'file').map((entry: any) => [entry.event.file.id, entry.event.chosen]));
+		expect(opened).toEqual([
+			['field-notes', false],
+			['annual-report-2025', false],
+			['field-notes', true],
+		]);
+	});
+
+	test('shows long lists a few entries at a time, keeping selected ones in sight', async ({ page }) => {
+		await page.goto('/host/?limit=2');
+		await page.evaluate(() => (window as any).viewer.open({ place: 'training-records' }));
+		const top = page.locator('.file_places > li');
+		await expect(top).toHaveCount(3);
+		await expect(top.nth(2).locator('.more')).toHaveText('Show more (1)');
+		const staff = page.locator('summary[data-node="files\u001fannual-report-2025\u001fStaff"] + .node_places > li');
+		await expect(staff).toHaveCount(3);
+		await expect(staff.nth(2).locator('button[data-place]')).toHaveAttribute('data-place', 'training-records');
+		await top.nth(2).locator('.more').click();
+		await expect(page.locator('.file_places > li.more')).toHaveCount(0);
+		await expect(page.locator('.file_places > li').nth(2).locator('button[data-place]')).toHaveAttribute('data-place', 'openings-2026');
+	});
+
+	test('fetches each file the way the host page says', async ({ page, context }) => {
+		const requests: { url: string; header?: string }[] = [];
+		context.on('request', (request) => {
+			if (request.url().includes('.pdf')) requests.push({ url: request.url(), header: request.headers()['x-viewer-test'] });
+		});
+		await page.goto('/host/?hook');
+		await expect(page.locator('.file.is_open .file_name .name')).toHaveText('Field notes');
+		expect(requests.length).toBeGreaterThan(0);
+		for (const request of requests) expect(request).toEqual({ url: 'http://localhost:4173/field-notes.pdf?signature=test', header: 'field-notes' });
+	});
+
+	test('lets the host page restyle it with custom properties and plain rules', async ({ page }) => {
+		await page.goto('/host/?theme');
+		await page.evaluate(() => (window as any).viewer.open({ place: 'wind' }));
+		await expect(page.locator('.place_mark.is_focus')).toHaveCSS('border-top-color', 'color(srgb 0.784314 0 0 / 0.95)');
+		await expect(page.locator('.places')).toHaveCSS('width', '320px');
+		await expect(page.locator('.toolbar')).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+	});
+
+	test('takes a new catalogue without reopening the file', async ({ page }) => {
+		await page.goto('/host/');
+		await page.evaluate(() => (window as any).viewer.open({ place: 'wind', highlight: ['water-temperature'] }));
+		await expect(page.locator('.file_places li')).toHaveCount(2);
+		await page.evaluate(async () => {
+			const catalogue = await (await fetch('/catalogue.json')).json();
+			catalogue.places = catalogue.places.filter((place: any) => place.id !== 'water-temperature');
+			catalogue.places.find((place: any) => place.id === 'wind').label = 'Wind, corrected';
+			for (const view of catalogue.views) view.tree = view.tree.filter((node: any) => node.name !== 'Outdoors');
+			await (window as any).viewer.setCatalogue(catalogue, location.origin + '/');
+		});
+		await expect(page.locator('.file_places li')).toHaveCount(1);
+		await expect(focusedRow(page).locator('.name')).toHaveText('Wind, corrected');
+		await expect(page.locator('.highlights')).toBeHidden();
+		const fileEvents = await page.evaluate(() => (window as any).events.filter((entry: any) => entry.name === 'file').length);
+		expect(fileEvents).toBe(1);
+	});
+
+	test('destroy removes the viewer', async ({ page }) => {
+		await page.goto('/host/');
+		await expect(page.locator('.file.is_open .file_name .name')).toHaveText('Field notes');
+		await page.evaluate(() => (window as any).viewer.destroy());
+		await expect(page.locator('.gooder_pdf_viewer')).toHaveCount(0);
+	});
+});

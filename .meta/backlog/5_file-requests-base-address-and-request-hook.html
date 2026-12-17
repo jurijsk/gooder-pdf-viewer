@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File requests: base address and request hook</title>
+<style>
+:root { --text: #1b1b1b; --muted: #5a5a5a; --line: #d6d6d6; --surface: #ffffff; --brand: #1c467b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.doc { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 20px 0 6px; }
+.first_line, .hint { color: var(--muted); font-size: 14px; }
+a { color: var(--brand); }
+code { font-size: 13px; }
+li { margin: 4px 0; }
+li.choice { list-style: none; margin-left: -20px; }
+</style>
+<style id="backlog-stages">
+.stage, .flag { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 0 7px; border-radius: 10px; white-space: nowrap; vertical-align: 1px; }
+.s-inbox { background: #eef0f3; color: #4a5260; }
+.s-to-design { background: #efe9fb; color: #5b3a9e; }
+.s-ready { background: #e6f0fb; color: #1c4f8a; }
+.s-building { background: #fdf3e1; color: #8a5a00; }
+.s-built { background: #e8f5e9; color: #2f6b32; }
+.f-blocked { background: #fbeceb; color: #b3261e; }
+.f-parked { background: #f1f1f1; color: #666666; }
+</style>
+</head>
+<body>
+<main class="doc">
+	<h1>File requests: base address and request hook</h1>
+	<p class="first_line"><a href="backlog.html#5"><b>#5</b></a> · <span class="stage s-built">Built</span> · 2026-12-17</p>
+
+	<section id="build-summary">
+	<h2>As-built summary</h2>
+	<ul>
+		<li><b><code>baseUrl</code></b> overrides where files' paths are resolved, for a catalogue given by URL as well as one passed as an object, relative to the page (<a href="../../src/viewer.ts">viewer.ts</a>, <a href="../../src/catalogue.ts">catalogue.ts</a>, <code>loadCatalogue(url, { baseUrl, request })</code>). The ready page takes it as <code>base</code> (<a href="../../page/main.ts">main.ts</a>).</li>
+		<li><b><code>resolveFile(file, url)</code></b>, sync or async, returns the address to fetch, or <code>{ url, headers, withCredentials }</code>, passed to PDF.js as its request headers and credentials.</li>
+		<li><b><code>catalogueRequest</code></b> is passed to <code>fetch</code> for a catalogue given by URL.</li>
+		<li><b>Checked</b> by a unit test of the base address (<a href="../../tests/catalogue.test.ts">catalogue.test.ts</a>) and two browser tests (<a href="../../tests/e2e/viewer.spec.ts">viewer.spec.ts</a>): a catalogue served away from its files opens them with <code>base</code> and fails without it, and every request for a file carries the hook's address and header.</li>
+		<li><b>Choices to confirm:</b> the catalogue itself never says where it is hosted, so no base field in it; the hook is per file, not per request, since PDF.js makes many range requests for one file and sends the same headers with each.</li>
+	</ul>
+	</section>
+
+	<h2 id="as-is">As is</h2>
+	<p>A file's path was resolved against the catalogue's address, and <code>baseUrl</code> applied only to a catalogue passed as an object. Files were fetched with no headers or credentials. So files kept apart from their catalogue (on a file server or a CDN, or laid out differently in two apps), or behind a sign-in, could not be opened without rewriting the catalogue.</p>
+
+	<h2 id="to-be">To be</h2>
+	<ul>
+		<li>A host sets <code>baseUrl</code> once, and the catalogue stays the same wherever the files move.</li>
+		<li>Tokens stay out of the catalogue, which gets copied, committed and cached: a cookie, a header or a signed address comes from the host page through <code>resolveFile</code>.</li>
+		<li>The README's <a href="../../README.md#where-the-files-are">Where the files are</a> says which to use when.</li>
+	</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Codon's runtime state: everything here is ignored except this file and stylesheets (codon.styles).
+# To keep another file here in git, add a line like !notes.md
+*
+!.gitignore
+!*.css

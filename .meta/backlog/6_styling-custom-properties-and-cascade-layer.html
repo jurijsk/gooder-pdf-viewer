@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Styling: custom properties and cascade layer</title>
+<style>
+:root { --text: #1b1b1b; --muted: #5a5a5a; --line: #d6d6d6; --surface: #ffffff; --brand: #1c467b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.doc { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 20px 0 6px; }
+.first_line, .hint { color: var(--muted); font-size: 14px; }
+a { color: var(--brand); }
+code { font-size: 13px; }
+li { margin: 4px 0; }
+li.choice { list-style: none; margin-left: -20px; }
+</style>
+<style id="backlog-stages">
+.stage, .flag { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 0 7px; border-radius: 10px; white-space: nowrap; vertical-align: 1px; }
+.s-inbox { background: #eef0f3; color: #4a5260; }
+.s-to-design { background: #efe9fb; color: #5b3a9e; }
+.s-ready { background: #e6f0fb; color: #1c4f8a; }
+.s-building { background: #fdf3e1; color: #8a5a00; }
+.s-built { background: #e8f5e9; color: #2f6b32; }
+.f-blocked { background: #fbeceb; color: #b3261e; }
+.f-parked { background: #f1f1f1; color: #666666; }
+</style>
+</head>
+<body>
+<main class="doc">
+	<h1>Styling: custom properties and cascade layer</h1>
+	<p class="first_line"><a href="backlog.html#6"><b>#6</b></a> · <span class="stage s-built">Built</span> · 2026-12-17</p>
+
+	<section id="build-summary">
+	<h2>As-built summary</h2>
+	<ul>
+		<li><b>Custom properties</b> for the font family and size, corner radius, toolbar (colour, text, height), its controls, the sidebar (colours, line, hover, width), the faint boxes, the highlights and their numbers, the focus, the band behind the place in focus, and the error message, declared with their defaults on <code>.gooder_pdf_viewer</code> (<a href="../../src/viewer.css">viewer.css</a>) and listed in the README's <a href="../../README.md#styling">Styling</a> table.</li>
+		<li><b>Colours take any CSS colour,</b> so a host can pass its own custom properties; the viewer mixes in transparency with <code>color-mix()</code> where it needs it. The properties are set in a rule for <code>.gooder_pdf_viewer</code>: one set on an element above it does not reach it.</li>
+		<li><b>One cascade layer,</b> <code>gooder-pdf-viewer</code>, holds the library's CSS and PDF.js's, which the stylesheet imports into it; the built <code>gooder-pdf-viewer.css</code> wraps PDF.js's styles in the same layer (<a href="../../scripts/build-assets.ts">build-assets.ts</a>).</li>
+		<li><b>Checked</b> by a browser test (<a href="../../tests/e2e/viewer.spec.ts">viewer.spec.ts</a>): a host page's properties change the focus colour and the sidebar's width, and its plain <code>.toolbar</code> rule wins over the viewer's.</li>
+		<li><b>Choices to confirm:</b> the highlights got a colour of their own, <code>--gooder_pdf_highlight</code>, apart from the faint boxes' <code>--gooder_pdf_mark</code>; the selected tab takes the focus colour.</li>
+	</ul>
+	</section>
+
+	<h2 id="as-is">As is</h2>
+	<p>A host could change the mark colour, the toolbar's and the sidebar's colours and the sidebar's width. Anything else, the type, the corners, the controls, meant writing rules that matched the viewer's own nested selectors and beat their specificity.</p>
+
+	<h2 id="to-be">To be</h2>
+	<ul>
+		<li>A host restyles the viewer by setting custom properties on it or any element above it.</li>
+		<li>For anything the properties do not cover, a host's plain CSS wins, whatever its selector, because the viewer's rules sit in a cascade layer.</li>
+	</ul>
+</main>
+</body>
+</html>
