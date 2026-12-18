@@ -61,7 +61,7 @@ npm install gooder-pdf-viewer
 | `views[].title` | The name of the view's tab. Optional; the id otherwise. |
 | `views[].tree` | Branches, each with a `name`, optional `children` (more branches) and optional `places` (place ids). A place may appear in any number of branches and views, and a branch may list places from different files. |
 
-Click a place, in the sidebar or on its box, to put it in **focus**: the viewer goes there and outlines it. Focus moves with every click.
+Click a place, in the sidebar or on its box, to put it in **focus**: the viewer outlines it, and scrolls to it only when none of it is in view. Focus moves with every click. **Ctrl** (⌘ on a Mac) with the mouse wheel, or a touchpad pinch, zooms the document about the pointer, and Ctrl with **+**, **-** and **0** zooms in, out and back to the page width; the sidebar and toolbar keep their size.
 
 **Highlights** stay until you change them. The pin beside a place in the sidebar pins it to the highlights; the unpin icon, beside a pinned place or in the highlights, takes it out, and Clear empties them. The sidebar starts with the highlights, each with its label. A link can open with highlights already set.
 

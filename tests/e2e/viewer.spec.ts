@@ -113,6 +113,46 @@ test.describe('ready page', () => {
 		expect(await scrollTop()).toBeGreaterThan(partly);
 	});
 
+	test('Ctrl with the wheel zooms the document about the pointer, and nothing else', async ({ page }) => {
+		// Wider than the view, so the page can move both ways to keep the point under the pointer still.
+		await page.goto(viewerUrl('place=revenue-total&zoom=200'));
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'revenue-total');
+		// The page may draw more than once, and its boxes are drawn again each time, so the mark's centre is read until it is there.
+		const mark = page.locator('.place_mark[data-place="revenue-total"]');
+		const centre = async () => {
+			const box = await mark.boundingBox();
+			return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined;
+		};
+		await expect.poll(centre).toBeDefined();
+		const before = (await centre()) ?? { x: 0, y: 0 };
+		await page.mouse.move(before.x, before.y);
+		await page.keyboard.down('Control');
+		await page.mouse.wheel(0, -100);
+		await page.keyboard.up('Control');
+		await expect(page.locator('.zoom_level')).toHaveText('220%');
+		// The point under the pointer stays put: the mark grows around it.
+		await expect
+			.poll(async () => {
+				const after = await centre();
+				return after ? Math.max(Math.abs(after.x - before.x), Math.abs(after.y - before.y)) : Infinity;
+			})
+			.toBeLessThan(3);
+		// Ctrl with -, + and 0, as the toolbar's buttons.
+		await page.keyboard.press('Control+-');
+		await expect(page.locator('.zoom_level')).toHaveText('200%');
+		await page.keyboard.press('Control+=');
+		await expect(page.locator('.zoom_level')).toHaveText('220%');
+		await page.keyboard.press('Control+0');
+		await expect(page.locator('.zoom_level')).not.toHaveText('220%');
+		// Over the sidebar the wheel is left to the browser.
+		const fitted = await page.locator('.zoom_level').textContent();
+		await page.locator('.tree').hover();
+		await page.keyboard.down('Control');
+		await page.mouse.wheel(0, -100);
+		await page.keyboard.up('Control');
+		await expect(page.locator('.zoom_level')).toHaveText(fitted ?? '');
+	});
+
 	test('keeps highlights apart from the place in focus', async ({ page }) => {
 		await page.goto(viewerUrl('place=costs-total&highlight=revenue-total,net-result'));
 		await expect(highlightLabels(page)).toHaveText(['Revenue, 2025', 'Net result']);

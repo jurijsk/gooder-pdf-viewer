@@ -881,10 +881,8 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		run(({ pdfViewer }) => {
 			if (action === 'previous' && pdfViewer.currentPageNumber > 1) pdfViewer.currentPageNumber -= 1;
 			if (action === 'next' && pdfViewer.currentPageNumber < pdfViewer.pagesCount) pdfViewer.currentPageNumber += 1;
-			if (action === 'zoom_in') pdfViewer.currentScale = Math.min(pdfViewer.currentScale * 1.1, 10);
-			if (action === 'zoom_out') pdfViewer.currentScale = Math.max(pdfViewer.currentScale / 1.1, 0.1);
-			if (action === 'fit') pdfViewer.currentScaleValue = 'page-width';
 		});
+		if (action === 'zoom_in' || action === 'zoom_out' || action === 'fit') zoom(action);
 	});
 
 	pageInput.addEventListener('change', () => {
@@ -916,6 +914,61 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		}
 		if (smallest?.dataset.place) void choose(smallest.dataset.place);
 	});
+
+	/** Zooms the document in or out by the toolbar's step, or back to the page's width; the sidebar and toolbar keep their size. */
+	function zoom(how: 'zoom_in' | 'zoom_out' | 'fit'): void {
+		run(({ pdfViewer }) => {
+			if (how === 'zoom_in') pdfViewer.currentScale = Math.min(pdfViewer.currentScale * 1.1, 10);
+			if (how === 'zoom_out') pdfViewer.currentScale = Math.max(pdfViewer.currentScale / 1.1, 0.1);
+			if (how === 'fit') pdfViewer.currentScaleValue = 'page-width';
+		});
+	}
+
+	// Ctrl (⌘ on a Mac) with the wheel, and a touchpad's pinch, which arrives as the same, zoom the document about the point under the pointer
+	// instead of the browser zooming the whole page.
+	let wheelDelta = 0;
+	pagesElement.addEventListener(
+		'wheel',
+		(event) => {
+			if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+			const delta = event.deltaY;
+			if (!delta) return;
+			event.preventDefault();
+			const pixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? 800 : 1;
+			// A touchpad sends many small deltas that PDF.js would round away, so they add up until they make a visible step; a wheel's notch is one zoom button's step.
+			wheelDelta += delta * pixels;
+			const scaleFactor = 1.1 ** (-wheelDelta / 100);
+			if (Math.abs(scaleFactor - 1) < 0.02) return;
+			wheelDelta = 0;
+			const { clientX, clientY } = event;
+			run(({ pdfViewer }) => {
+				// The spot of the page under the pointer is put back under it after the zoom, however the page was laid out: centred,
+				// fitted to the width or narrower than the view, where PDF.js's own origin leaves it off to the side.
+				const pageDiv = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('.page');
+				const before = pageDiv?.getBoundingClientRect();
+				pdfViewer.updateScale({ scaleFactor });
+				if (!pageDiv || !before) return;
+				const after = pageDiv.getBoundingClientRect();
+				pagesElement.scrollBy(after.left + ((clientX - before.left) * after.width) / before.width - clientX, after.top + ((clientY - before.top) * after.height) / before.height - clientY);
+			});
+		},
+		{ passive: false },
+	);
+
+	// Ctrl (⌘) with +, - or 0 zooms the document instead of the whole page, while the reader is in the viewer: the pointer over it or the focus in it,
+	// so a host page keeps the keys everywhere else.
+	let pointerInside = false;
+	root.addEventListener('pointerenter', () => (pointerInside = true));
+	root.addEventListener('pointerleave', () => (pointerInside = false));
+	const zoomKeys: Record<string, 'zoom_in' | 'zoom_out' | 'fit'> = { '+': 'zoom_in', '=': 'zoom_in', '-': 'zoom_out', '0': 'fit' };
+	const onZoomKey = (event: KeyboardEvent) => {
+		if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+		const how = zoomKeys[event.key];
+		if (!how || !(pointerInside || root.contains(document.activeElement))) return;
+		event.preventDefault();
+		zoom(how);
+	};
+	document.addEventListener('keydown', onZoomKey);
 
 	searchInput.addEventListener('keydown', (event) => {
 		if (event.key !== 'Enter') return;
@@ -975,6 +1028,7 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 				linkService.setDocument(null, null);
 				void pdf?.loadingTask.destroy();
 			});
+			document.removeEventListener('keydown', onZoomKey);
 			root.remove();
 			listeners.clear();
 		},
