@@ -61,7 +61,9 @@ npm install gooder-pdf-viewer
 | `views[].title` | The name of the view's tab. Optional; the id otherwise. |
 | `views[].tree` | Branches, each with a `name`, optional `children` (more branches) and optional `places` (place ids). A place may appear in any number of branches and views, and a branch may list places from different files. |
 
-Click a place, in the sidebar or on its box, to put it in **focus**: the viewer outlines it, and scrolls to it only when none of it is in view. Focus moves with every click. **Ctrl** (⌘ on a Mac) with the mouse wheel, or a touchpad pinch, zooms the document about the pointer, and Ctrl with **+**, **-** and **0** zooms in, out and back to the page width; the sidebar and toolbar keep their size.
+Click a place, in the sidebar or on its box, to put it in **focus**: the viewer outlines it, and scrolls to it only when none of it is in view. Focus moves with every click. **Ctrl** (⌘ on a Mac) with the mouse wheel, or a touchpad pinch, zooms the document about the pointer, and Ctrl with **+**, **-** and **0** zooms in, out and back to 100%; the sidebar and toolbar keep their size. A file opens at 100%; the toolbar's buttons beside the zoom go back to 100% and fit the page to the width.
+
+The document's scrollbar is a rail from [vugluscr](https://github.com/jurijsk/vugluscr) that marks where the place in focus and the highlights are, in their colours; click anywhere on it to jump there. It scrolls up and down only: when the document is zoomed wider than the view, there is no bar to scroll it sideways, though Shift with the wheel, a touchpad or the keyboard still do.
 
 **Highlights** stay until you change them. The pin beside a place in the sidebar pins it to the highlights; the unpin icon, beside a pinned place or in the highlights, takes it out, and Clear empties them. The sidebar starts with the highlights, each with its label. A link can open with highlights already set.
 
@@ -92,7 +94,7 @@ viewer/?catalogue=../refs/catalogue.json&place=revenue-total
 | `file` | Id of the file to open, when no place is named. With a place, it must be the place's file. |
 | `label` | Replaces the focused place's label while it stays in focus. |
 | `page` | Page to open at, when no place is named. |
-| `zoom` | Zoom in percent; without it the page fits the width. |
+| `zoom` | Zoom in percent; without it a file opens at 100%. |
 | `find` | Text to search for. |
 | `view` | Id of the view whose tab the sidebar starts on. |
 | `catalogue` | URL of the catalogue, relative to the page. Default `catalogue.json`. |
@@ -187,6 +189,9 @@ Set the custom properties below in a rule for `.gooder_pdf_viewer`. The viewer d
 | `--gooder_pdf_current` | the focus colour at 16% | The band behind the place in focus in the sidebar, from one edge of the panel to the other. In the highlights the band is a deeper shade of the highlight colour instead |
 | `--gooder_pdf_icon_pin`, `--gooder_pdf_icon_pinned`, `--gooder_pdf_icon_unpin` | Fluent UI pins: the pinned one an outline, in the highlight colour | The icons to pin a place, of a pinned place, and to unpin, each a `url()` of an image used as a mask, so it takes the text colour |
 | `--gooder_pdf_icon_expand` | Fluent UI chevron | The icon that opens and closes a group or a branch, pointing right, turned down while it is open; a `url()` of an image used as a mask, as the pins are |
+| `--gooder_pdf_scrollbar_width` | `14px` | The width of the document's scrollbar; read once, when the viewer is made |
+| `--gooder_pdf_scrollbar_track`, `--gooder_pdf_scrollbar_thumb`, `--gooder_pdf_scrollbar_thumb_hover`, `--gooder_pdf_scrollbar_thumb_active` | A faint dark track, a light thumb | The scrollbar's track, and its thumb at rest, under the pointer and while dragged; the markers take `--gooder_pdf_focus` and `--gooder_pdf_highlight` |
+| `--gooder_pdf_icon_actual_size`, `--gooder_pdf_icon_fit` | Fluent UI 1:1 and fit-width arrows | The toolbar's icons to zoom to 100% and to fit the page to the width; each a `url()` of an image used as a mask, as the pins are |
 | `--gooder_pdf_message`, `--gooder_pdf_message_text` | red, white | The error message |
 
 ## Development

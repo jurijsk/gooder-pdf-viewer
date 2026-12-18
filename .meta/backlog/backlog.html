@@ -109,6 +109,15 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 			<p><b>Proposal:</b> Let a catalogue keep each file's places in a file of their own, fetched when that file is opened, while files, views and the place ids they list stay in the main catalogue (details).</p>
 		</details>
 	</section>
+	<section class="area" id="area-styling">
+		<h2>Styling</h2>
+		<details class="item" id="8">
+			<summary><a class="num" href="#8">#8</a> <span class="title">Styling: own properties for pages and search matches</span> <span class="state"><span class="stage s-inbox">Inbox</span></span></summary>
+			<p class="first_line">2026-12-18 · <span class="tag">styling</span></p>
+			<p><b>As is:</b> The toolbar, sidebar and boxes take the library's custom properties (<a href="6_styling-custom-properties-and-cascade-layer.html">#6 Styling: custom properties and cascade layer</a>), but what PDF.js draws keeps PDF.js's look: the gap and transparent frame between pages, the white page background, and search matches in magenta with the current one in green, which match neither the focus blue nor the highlight gold. A host can change these only through PDF.js's own variable names (<code>--page-margin</code>, <code>--page-border</code>, <code>--page-bg-color</code>, <code>--highlight-bg-color</code>, <code>--highlight-selected-bg-color</code>) or selectors, which a PDF.js update may rename without notice, and no public name may be PDF.js's.</p>
+			<p><b>Proposal:</b> Custom properties of the library's own, declared on <code>.gooder_pdf_viewer</code>, listed in the README's Styling table and passed on to PDF.js inside the library: the gap between pages, the pages' shadow and background, and the colours of a search match and of the current one, with defaults in the viewer's own colours.</p>
+		</details>
+	</section>
 	<section class="area" id="area-tooling-and-docs">
 		<h2>Tooling and docs</h2>
 	</section>

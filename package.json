@@ -60,7 +60,8 @@
 		"@types/node": "^26.6.5",
 		"typescript": "^7.0.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.4000",
-		"vite-plus": "1.11.0"
+		"vite-plus": "1.11.0",
+		"vugluscr": "^2.1.0"
 	},
 	"overrides": {
 		"vite": "$vite"

@@ -25,11 +25,19 @@
 		--gooder_pdf_focus: #2563eb;
 		/* Declared beside the focus colour, so a host that changes only that colour changes the band with it. */
 		--gooder_pdf_current: color-mix(in srgb, var(--gooder_pdf_focus) 16%, transparent);
-		/* Icons from Microsoft's Fluent UI System Icons, 16 px (MIT, THIRD_PARTY_NOTICES.md): pin_16_regular, pin_16_filled, pin_off_16_regular. */
+		/* Icons from Microsoft's Fluent UI System Icons (MIT, THIRD_PARTY_NOTICES.md): pin_16_regular, pin_off_16_regular, chevron_right_16_regular,
+		   ratio_one_to_one_20_regular and arrow_autofit_width_20_regular. */
 		--gooder_pdf_icon_pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.06 2.45a1.5 1.5 0 0 0-2.39.35L5.65 6.59l-2.8.94a.5.5 0 0 0-.2.82l2.14 2.15-2.64 2.65L2 14l.85-.15 2.65-2.64 2.15 2.14a.5.5 0 0 0 .82-.2l.94-2.8 3.78-2.03a1.5 1.5 0 0 0 .35-2.38zm-1.5.82a.5.5 0 0 1 .8-.12l3.48 3.5a.5.5 0 0 1-.12.8l-3.96 2.1a.5.5 0 0 0-.23.3l-.75 2.22-3.85-3.85 2.23-.75a.5.5 0 0 0 .28-.23z'/%3E%3C/svg%3E");
 		--gooder_pdf_icon_pinned: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.06 2.45a1.5 1.5 0 0 0-2.39.35L5.65 6.59l-2.8.94a.5.5 0 0 0-.2.82l2.14 2.15-2.64 2.65L2 14l.85-.15 2.65-2.64 2.15 2.14a.5.5 0 0 0 .82-.2l.94-2.8 3.78-2.03a1.5 1.5 0 0 0 .35-2.38zm-1.5.82a.5.5 0 0 1 .8-.12l3.48 3.5a.5.5 0 0 1-.12.8l-3.96 2.1a.5.5 0 0 0-.23.3l-.75 2.22-3.85-3.85 2.23-.75a.5.5 0 0 0 .28-.23z'/%3E%3C/svg%3E");
 		--gooder_pdf_icon_unpin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m9.56 10.27 4.59 4.58a.5.5 0 0 0 .7-.7l-13-13a.5.5 0 1 0-.7.7l4.58 4.59-.08.15-2.8.94a.5.5 0 0 0-.2.82l2.14 2.15-2.64 2.65L2 14l.85-.15 2.65-2.64 2.15 2.14a.5.5 0 0 0 .82-.2l.94-2.8zm-.74-.74-.06.03a.5.5 0 0 0-.23.28l-.75 2.23-3.85-3.85 2.23-.75a.5.5 0 0 0 .28-.23l.03-.06zm3.9-2.09-2.06 1.1.74.74 1.79-.96a1.5 1.5 0 0 0 .35-2.38l-3.48-3.5a1.5 1.5 0 0 0-2.39.36l-.95 1.8.73.73 1.1-2.06a.5.5 0 0 1 .8-.12l3.49 3.5a.5.5 0 0 1-.12.8'/%3E%3C/svg%3E");
 		--gooder_pdf_icon_expand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5.65 3.15a.5.5 0 0 0 0 .7L9.79 8l-4.14 4.15a.5.5 0 0 0 .7.7l4.5-4.5a.5.5 0 0 0 0-.7l-4.5-4.5a.5.5 0 0 0-.7 0'/%3E%3C/svg%3E");
+		--gooder_pdf_icon_actual_size: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6.76 7.07q.23.16.24.43v5a.5.5 0 0 1-1 0V8.3l-.28.15a.5.5 0 1 1-.44-.9l1-.5a.5.5 0 0 1 .48.02M14 7.5a.5.5 0 0 0-.72-.45l-1 .5a.5.5 0 1 0 .44.9L13 8.3v4.19a.5.5 0 0 0 1 0zm-4 1a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M9.5 12a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1M2 6.75A2.75 2.75 0 0 1 4.75 4h10.5A2.75 2.75 0 0 1 18 6.75v6.5A2.75 2.75 0 0 1 15.25 16H4.75A2.75 2.75 0 0 1 2 13.25zM4.75 5C3.78 5 3 5.78 3 6.75v6.5c0 .97.78 1.75 1.75 1.75h10.5c.97 0 1.75-.78 1.75-1.75v-6.5C17 5.78 16.22 5 15.25 5z'/%3E%3C/svg%3E");
+		--gooder_pdf_icon_fit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m16.37 15-1.18 1.14a.5.5 0 1 0 .7.72l1.88-1.82c.3-.3.3-.78 0-1.08l-1.88-1.82a.5.5 0 1 0-.7.72L16.38 14H12.5a.5.5 0 1 0 0 1zM15 3a2 2 0 0 1 2 2v4.5a.5.5 0 0 1-1 0V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v4.5a.5.5 0 0 1-1 0V5c0-1.1.9-2 2-2zM4.81 16.14 3.63 15H7.5a.5.5 0 1 0 0-1H3.63l1.18-1.14a.5.5 0 0 0-.7-.72l-1.88 1.82c-.3.3-.3.79 0 1.08l1.89 1.82a.5.5 0 1 0 .69-.72'/%3E%3C/svg%3E");
+		--gooder_pdf_scrollbar_width: 14px;
+		--gooder_pdf_scrollbar_track: rgb(0 0 0 / 14%);
+		--gooder_pdf_scrollbar_thumb: rgb(255 255 255 / 28%);
+		--gooder_pdf_scrollbar_thumb_hover: rgb(255 255 255 / 42%);
+		--gooder_pdf_scrollbar_thumb_active: rgb(255 255 255 / 52%);
 		--gooder_pdf_message: rgb(150 0 0 / 88%);
 		--gooder_pdf_message_text: #ffffff;
 
@@ -51,6 +59,20 @@
 		output {
 			box-sizing: border-box;
 			font: inherit;
+		}
+
+		/* An icon is painted, not drawn: its picture is a mask over the text colour, so it follows the colour of whatever holds it. */
+		.icon {
+			display: inline-block;
+			width: 16px;
+			height: 16px;
+			vertical-align: middle;
+			background-color: currentColor;
+			mask: var(--gooder_pdf_icon) center / contain no-repeat;
+
+			@media (forced-colors: active) {
+				forced-color-adjust: none;
+			}
 		}
 
 		.toolbar {
@@ -93,6 +115,27 @@
 				background: var(--gooder_pdf_control);
 				border: 1px solid var(--gooder_pdf_control_border);
 				border-radius: calc(var(--gooder_pdf_radius) * 0.66);
+			}
+
+			/* The icon buttons are square; their icons are drawn on Fluent's 20 px grid. */
+			button:has(> .icon) {
+				display: grid;
+				place-items: center;
+				width: 1.75rem;
+				padding: 0;
+
+				.icon {
+					width: 20px;
+					height: 20px;
+				}
+			}
+
+			.icon_actual_size {
+				--gooder_pdf_icon: var(--gooder_pdf_icon_actual_size);
+			}
+
+			.icon_fit {
+				--gooder_pdf_icon: var(--gooder_pdf_icon_fit);
 			}
 
 			.page_number {
@@ -295,20 +338,6 @@
 				}
 			}
 
-			/* An icon is painted, not drawn: its picture is a mask over the text colour, so it follows the colour of whatever holds it. */
-			.icon {
-				display: inline-block;
-				width: 16px;
-				height: 16px;
-				vertical-align: middle;
-				background-color: currentColor;
-				mask: var(--gooder_pdf_icon) center / contain no-repeat;
-
-				@media (forced-colors: active) {
-					forced-color-adjust: none;
-				}
-			}
-
 			.icon_pin {
 				--gooder_pdf_icon: var(--gooder_pdf_icon_pin);
 			}
@@ -494,8 +523,30 @@
 
 		.pages {
 			position: absolute;
-			inset: 0 0 0 var(--gooder_pdf_sidebar_width);
+			inset: 0 var(--gooder_pdf_scrollbar_width) 0 var(--gooder_pdf_sidebar_width);
 			overflow: auto;
+		}
+
+		/* The document's scrollbar is vugluscr's rail, laid over the right edge of the viewer's body; while the document fits, the rail hides and the pages take its room. */
+		.body:has(> .vugluscr[hidden]) .pages {
+			right: 0;
+		}
+
+		.vugluscr .track {
+			background: var(--gooder_pdf_scrollbar_track);
+
+			.thumb {
+				background: var(--gooder_pdf_scrollbar_thumb);
+				transition: background-color 0.1s ease;
+
+				&:hover {
+					background: var(--gooder_pdf_scrollbar_thumb_hover);
+				}
+
+				&.active {
+					background: var(--gooder_pdf_scrollbar_thumb_active);
+				}
+			}
 		}
 
 		&.sidebar_closed {

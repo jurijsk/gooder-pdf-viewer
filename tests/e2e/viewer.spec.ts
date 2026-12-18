@@ -143,14 +143,13 @@ test.describe('ready page', () => {
 		await page.keyboard.press('Control+=');
 		await expect(page.locator('.zoom_level')).toHaveText('220%');
 		await page.keyboard.press('Control+0');
-		await expect(page.locator('.zoom_level')).not.toHaveText('220%');
+		await expect(page.locator('.zoom_level')).toHaveText('100%');
 		// Over the sidebar the wheel is left to the browser.
-		const fitted = await page.locator('.zoom_level').textContent();
 		await page.locator('.tree').hover();
 		await page.keyboard.down('Control');
 		await page.mouse.wheel(0, -100);
 		await page.keyboard.up('Control');
-		await expect(page.locator('.zoom_level')).toHaveText(fitted ?? '');
+		await expect(page.locator('.zoom_level')).toHaveText('100%');
 	});
 
 	test('keeps highlights apart from the place in focus', async ({ page }) => {
@@ -276,6 +275,45 @@ test.describe('ready page', () => {
 		await expect(page.locator('.highlights')).toBeHidden();
 	});
 
+	test("the document's scrollbar is a rail marking the focus and the highlights", async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total&highlight=costs-total&zoom=200'));
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'revenue-total');
+		const pages = page.locator('.pages');
+		const track = page.locator('.vugluscr .track');
+		await expect(track).toBeVisible();
+		// The browser's own scrollbar is gone, and the rail stands beside the pages rather than over them.
+		expect(await pages.evaluate((element: HTMLElement) => element.offsetWidth - element.clientWidth)).toBe(0);
+		const trackBox = (await track.boundingBox())!;
+		const pagesBox = (await pages.boundingBox())!;
+		expect(pagesBox.x + pagesBox.width).toBeLessThanOrEqual(trackBox.x + 0.5);
+		// The markers are painted on a canvas, so their colours are looked for among its pixels.
+		const colours = () =>
+			track.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+				const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+				const found = new Set<string>();
+				for (let at = 0; at < data.length; at += 4) if (data[at + 3] > 200) found.add(`${data[at]},${data[at + 1]},${data[at + 2]}`);
+				return [...found];
+			});
+		await expect.poll(colours).toEqual(expect.arrayContaining(['37,99,235', '255,176,32']));
+		// A click low on the track scrolls the document down.
+		const before = await pages.evaluate((element) => element.scrollTop);
+		await page.mouse.click(trackBox.x + trackBox.width / 2, trackBox.y + trackBox.height - 10);
+		await expect.poll(() => pages.evaluate((element) => element.scrollTop)).toBeGreaterThan(before);
+	});
+
+	test('opens a file at 100% when the link names no zoom', async ({ page }) => {
+		const firstPage = page.locator('.page[data-page-number="1"]');
+		await page.goto(viewerUrl('file=annual-report-2025&zoom=100'));
+		await expect(firstPage).toBeVisible();
+		const actualSize = (await firstPage.boundingBox())?.width;
+		for (const query of ['file=annual-report-2025', 'place=revenue-total']) {
+			await page.goto(viewerUrl(query));
+			await expect(firstPage).toBeVisible();
+			await expect(page.locator('.zoom_level')).toHaveText('100%');
+			expect((await firstPage.boundingBox())?.width).toBe(actualSize);
+		}
+	});
+
 	test('says what is wrong with a link', async ({ page }) => {
 		await page.goto(viewerUrl('file=missing'));
 		await expect(page.locator('.message')).toHaveText('There is no file "missing" in the catalogue.');
@@ -312,6 +350,10 @@ test.describe('ready page', () => {
 		await expect(page.locator('.page_number')).toHaveValue('2');
 		await page.getByTitle('Zoom in').click();
 		await expect(page.locator('.zoom_level')).toHaveText('110%');
+		await page.getByRole('button', { name: 'Fit the width' }).click();
+		await expect(page.locator('.zoom_level')).not.toHaveText('110%');
+		await page.getByRole('button', { name: 'Actual size' }).click();
+		await expect(page.locator('.zoom_level')).toHaveText('100%');
 		await page.getByTitle('Files and places').click();
 		await expect(page.locator('.places')).toBeHidden();
 	});

@@ -1,5 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
+import { Scrollbar, type ScrollMarker } from 'vugluscr';
 import { CatalogueIndex, loadCatalogue, placeBoxes, placePage, type Box, type Catalogue, type CatalogueFile, type Place, type ResolvedFile, type View, type ViewNode } from './catalogue.ts';
 import { pageBox } from './geometry.ts';
 import type { Target } from './link.ts';
@@ -133,7 +134,8 @@ const template = `
 			<button type="button" data-action="zoom_out" title="Zoom out">−</button>
 			<output class="zoom_level">100%</output>
 			<button type="button" data-action="zoom_in" title="Zoom in">+</button>
-			<button type="button" data-action="fit" title="Fit the width">Fit</button>
+			<button type="button" data-action="actual_size" title="Actual size (Ctrl+0)" aria-label="Actual size"><span class="icon icon_actual_size"></span></button>
+			<button type="button" data-action="fit" title="Fit the width" aria-label="Fit the width"><span class="icon icon_fit"></span></button>
 		</span>
 		<input type="search" class="search" placeholder="Search (Enter, Shift+Enter)" aria-label="Search the file">
 	</header>
@@ -177,6 +179,20 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 	const viewerElement = element<HTMLDivElement>('.pdfViewer');
 	const messageText = element<HTMLElement>('.message');
 	sidebarToggle.setAttribute('aria-pressed', String(options.sidebar !== false));
+
+	// The document's scrollbar is vugluscr's rail, which marks where the place in focus and the highlights are. Its width is the stylesheet's,
+	// read once, so the pages can leave room for it.
+	const railWidth = parseFloat(getComputedStyle(root).getPropertyValue('--gooder_pdf_scrollbar_width')) || 14;
+	const rail = new Scrollbar({ scrollContainer: pagesElement, contentElement: viewerElement, showMinimap: false, track: { width: railWidth } });
+	const railLayout = rail.onLayout(() => run(paintRail));
+	// The rail paints on a canvas, which takes a colour but not a custom property, so the property is resolved through an element's colour.
+	const colourProbe = document.createElement('span');
+	colourProbe.hidden = true;
+	root.append(colourProbe);
+	const resolvedColour = (property: string) => {
+		colourProbe.style.color = `var(${property})`;
+		return getComputedStyle(colourProbe).color;
+	};
 
 	const assetsUrl = new URL(options.assetsUrl ?? new URL('./pdfjs/', moduleUrl), document.baseURI);
 	const listeners = new Map<keyof ViewerEvents, Set<(event: never) => void>>();
@@ -339,7 +355,32 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		}
 	}
 
+	/** Marks on the scrollbar where the highlights and the place in focus are, in their colours; the focus is painted last, over a highlight. */
+	function paintRail(engine: Engine): void {
+		const markers: ScrollMarker[] = [];
+		if (current) {
+			const contentTop = viewerElement.getBoundingClientRect().top;
+			const colours = { highlight: resolvedColour('--gooder_pdf_highlight'), focus: resolvedColour('--gooder_pdf_focus') };
+			const marked = [...highlights.filter((place) => !isFocus(place.id)).map((place) => ({ place, color: colours.highlight })), ...(focus ? [{ place: focus.place, color: colours.focus }] : [])];
+			for (const { place, color } of marked) {
+				if (place.file !== current.file.entry.id) continue;
+				for (const box of placeBoxes(place)) {
+					const pageView = engine.pdfViewer.getPageView(box.page - 1);
+					if (!pageView) continue;
+					// A page not yet fetched is laid out at the first page's size; its marker moves when the page arrives and the rail lays out again.
+					const pdfPage: PDFPageProxy | undefined = pageView.pdfPage;
+					const fraction = pageBox(box.rect, pdfPage?.view ?? pageView.viewport.viewBox, pdfPage?.rotate ?? pageView.viewport.rotation);
+					const pageDiv: HTMLElement = pageView.div;
+					const top = pageDiv.getBoundingClientRect().top - contentTop + pageDiv.clientTop + fraction.top * pageDiv.clientHeight;
+					markers.push({ start: top, end: top + fraction.height * pageDiv.clientHeight, color });
+				}
+			}
+		}
+		rail.setMarkers(markers);
+	}
+
 	function redrawMarks(engine: Engine): void {
+		paintRail(engine);
 		if (!current) return;
 		const pages = new Set(current.file.places.flatMap((place) => placeBoxes(place).map((box) => box.page)));
 		for (const pageNumber of pages) {
@@ -687,7 +728,7 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 			return true;
 		}
 		if (!(await loadFile(engine, resolved, openNumber))) return false;
-		engine.pdfViewer.currentScaleValue = zoom ? String(zoom / 100) : 'page-width';
+		engine.pdfViewer.currentScaleValue = String((zoom ?? 100) / 100);
 		emit('file', { file: resolved.entry, pageCount: current!.pdf.numPages, chosen });
 		return true;
 	}
@@ -882,7 +923,7 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 			if (action === 'previous' && pdfViewer.currentPageNumber > 1) pdfViewer.currentPageNumber -= 1;
 			if (action === 'next' && pdfViewer.currentPageNumber < pdfViewer.pagesCount) pdfViewer.currentPageNumber += 1;
 		});
-		if (action === 'zoom_in' || action === 'zoom_out' || action === 'fit') zoom(action);
+		if (action === 'zoom_in' || action === 'zoom_out' || action === 'actual_size' || action === 'fit') zoom(action);
 	});
 
 	pageInput.addEventListener('change', () => {
@@ -915,11 +956,12 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		if (smallest?.dataset.place) void choose(smallest.dataset.place);
 	});
 
-	/** Zooms the document in or out by the toolbar's step, or back to the page's width; the sidebar and toolbar keep their size. */
-	function zoom(how: 'zoom_in' | 'zoom_out' | 'fit'): void {
+	/** Zooms the document in or out by the toolbar's step, to its actual size or to the page's width; the sidebar and toolbar keep their size. */
+	function zoom(how: 'zoom_in' | 'zoom_out' | 'actual_size' | 'fit'): void {
 		run(({ pdfViewer }) => {
 			if (how === 'zoom_in') pdfViewer.currentScale = Math.min(pdfViewer.currentScale * 1.1, 10);
 			if (how === 'zoom_out') pdfViewer.currentScale = Math.max(pdfViewer.currentScale / 1.1, 0.1);
+			if (how === 'actual_size') pdfViewer.currentScaleValue = '1';
 			if (how === 'fit') pdfViewer.currentScaleValue = 'page-width';
 		});
 	}
@@ -960,7 +1002,7 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 	let pointerInside = false;
 	root.addEventListener('pointerenter', () => (pointerInside = true));
 	root.addEventListener('pointerleave', () => (pointerInside = false));
-	const zoomKeys: Record<string, 'zoom_in' | 'zoom_out' | 'fit'> = { '+': 'zoom_in', '=': 'zoom_in', '-': 'zoom_out', '0': 'fit' };
+	const zoomKeys: Record<string, 'zoom_in' | 'zoom_out' | 'actual_size'> = { '+': 'zoom_in', '=': 'zoom_in', '-': 'zoom_out', '0': 'actual_size' };
 	const onZoomKey = (event: KeyboardEvent) => {
 		if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
 		const how = zoomKeys[event.key];
@@ -1029,6 +1071,8 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 				void pdf?.loadingTask.destroy();
 			});
 			document.removeEventListener('keydown', onZoomKey);
+			railLayout.dispose();
+			rail.dispose();
 			root.remove();
 			listeners.clear();
 		},

@@ -20,6 +20,9 @@ export default defineConfig({
 		target: 'es2023',
 		deps: {
 			resolveDepSubpath: true,
+			// vugluscr, the document's scrollbar, is built into the library, so a page loading it without a bundler has no bare import to resolve.
+			alwaysBundle: ['vugluscr'],
+			onlyBundle: ['vugluscr'],
 		},
 		dts: {
 			generator: 'tsrs',
