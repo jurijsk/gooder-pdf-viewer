@@ -1,6 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
-import { CatalogueIndex, loadCatalogue, placeBoxes, placePage, type Catalogue, type CatalogueFile, type Place, type ResolvedFile, type View, type ViewNode } from './catalogue.ts';
+import { CatalogueIndex, loadCatalogue, placeBoxes, placePage, type Box, type Catalogue, type CatalogueFile, type Place, type ResolvedFile, type View, type ViewNode } from './catalogue.ts';
 import { pageBox } from './geometry.ts';
 import type { Target } from './link.ts';
 
@@ -318,14 +318,14 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		const pageDiv: HTMLElement = pageView.div;
 		for (const old of pageDiv.querySelectorAll('.place_mark')) old.remove();
 		for (const place of current.file.places) {
-			const number = highlightNumber(place.id);
+			const highlighted = highlightNumber(place.id) > 0;
 			const focused = isFocus(place.id);
-			for (const [boxIndex, box] of placeBoxes(place).entries()) {
+			for (const box of placeBoxes(place)) {
 				if (box.page !== pageNumber) continue;
 				const fraction = pageBox(box.rect, pdfPage.view, pdfPage.rotate);
 				const mark = document.createElement('button');
 				mark.type = 'button';
-				mark.className = ['place_mark', focused ? 'is_focus' : '', number ? 'is_highlighted' : ''].filter(Boolean).join(' ');
+				mark.className = ['place_mark', focused ? 'is_focus' : '', highlighted ? 'is_highlighted' : ''].filter(Boolean).join(' ');
 				mark.dataset.place = place.id;
 				mark.setAttribute('aria-label', place.label ?? place.quote ?? place.id);
 				Object.assign(mark.style, {
@@ -334,12 +334,6 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 					width: `calc(${fraction.width * 100}% + 4px)`,
 					height: `calc(${fraction.height * 100}% + 4px)`,
 				});
-				if (number && boxIndex === 0) {
-					const badge = document.createElement('span');
-					badge.className = 'number';
-					badge.textContent = String(number);
-					mark.append(badge);
-				}
 				pageDiv.append(mark);
 			}
 		}
@@ -391,10 +385,7 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		button.type = 'button';
 		button.dataset.place = place.id;
 		if (isFocus(place.id)) button.setAttribute('aria-current', 'true');
-		const name = textElement('span', 'name', labelOf(place));
-		const number = highlightNumber(place.id);
-		if (number) name.prepend(textElement('span', 'number', String(number)));
-		button.append(name);
+		button.append(textElement('span', 'name', labelOf(place)));
 		if (place.quote && labelOf(place) !== place.quote) button.append(textElement('q', '', place.quote));
 		if (showFile) button.append(textElement('span', 'file', fileTitle(place.file)));
 		const item = document.createElement('li');
@@ -407,15 +398,13 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		highlightSection.hidden = highlights.length === 0;
 		highlightCount.textContent = String(highlights.length);
 		const items: HTMLLIElement[] = [];
-		for (const [position, place] of highlights.entries()) {
+		for (const place of highlights) {
 			const show = document.createElement('button');
 			show.type = 'button';
 			show.className = 'show';
 			show.dataset.place = place.id;
 			if (isFocus(place.id)) show.setAttribute('aria-current', 'true');
-			const name = textElement('span', 'name', labelOf(place));
-			name.prepend(textElement('span', 'number', String(position + 1)));
-			show.append(name);
+			show.append(textElement('span', 'name', labelOf(place)));
 			if (place.quote && labelOf(place) !== place.quote) show.append(textElement('q', '', place.quote));
 			if (place.file !== current?.file.entry.id) show.append(textElement('span', 'file', fileTitle(place.file)));
 			const remove = document.createElement('button');
@@ -600,24 +589,44 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		if (top < tree.scrollTop || top + shown.offsetHeight > tree.scrollTop + tree.clientHeight) tree.scrollTop = top - tree.clientHeight / 3;
 	}
 
-	async function scrollToPlace(engine: Engine, place: Place): Promise<void> {
-		if (!current) return;
-		const box = placeBoxes(place)[0];
-		const pageNumber = Math.min(box?.page ?? placePage(place), current.pdf.numPages);
-		if (!box) {
-			engine.pdfViewer.scrollPageIntoView({ pageNumber });
-			return;
-		}
-		const pageView = engine.pdfViewer.getPageView(pageNumber - 1);
-		if (!pageView) return;
-		if (!pageView.pdfPage) pageView.setPdfPage(await current.pdf.getPage(pageNumber));
+	/** Where a box is on screen, as the browser measures it; undefined for a page beyond the open file. */
+	async function screenRect(engine: Engine, box: Box): Promise<DOMRect | undefined> {
+		if (!current || box.page > current.pdf.numPages) return undefined;
+		const pageView = engine.pdfViewer.getPageView(box.page - 1);
+		if (!pageView) return undefined;
+		if (!pageView.pdfPage) pageView.setPdfPage(await current.pdf.getPage(box.page));
 		const pdfPage: PDFPageProxy = pageView.pdfPage;
 		const fraction = pageBox(box.rect, pdfPage.view, pdfPage.rotate);
 		const pageRect = (pageView.div as HTMLElement).getBoundingClientRect();
-		const containerRect = pagesElement.getBoundingClientRect();
-		const boxTop = pagesElement.scrollTop + pageRect.top - containerRect.top + (fraction.top + fraction.height / 2) * pageRect.height;
-		const boxLeft = pagesElement.scrollLeft + pageRect.left - containerRect.left + (fraction.left + fraction.width / 2) * pageRect.width;
-		pagesElement.scrollTo({ top: boxTop - pagesElement.clientHeight / 2, left: boxLeft - pagesElement.clientWidth / 2 });
+		return new DOMRect(pageRect.left + fraction.left * pageRect.width, pageRect.top + fraction.top * pageRect.height, fraction.width * pageRect.width, fraction.height * pageRect.height);
+	}
+
+	/**
+	 * Brings a place into view, centred, only when none of it shows: a place the reader can already see, even in part, stays where it is,
+	 * so choosing it, on the page above all, never moves the page under them.
+	 */
+	async function scrollToPlace(engine: Engine, place: Place): Promise<void> {
+		if (!current) return;
+		const boxes = placeBoxes(place);
+		if (boxes.length === 0) {
+			engine.pdfViewer.scrollPageIntoView({ pageNumber: Math.min(placePage(place), current.pdf.numPages) });
+			return;
+		}
+		const view = pagesElement.getBoundingClientRect();
+		const right = view.left + pagesElement.clientWidth;
+		const bottom = view.top + pagesElement.clientHeight;
+		let first: DOMRect | undefined;
+		for (const box of boxes) {
+			const rect = await screenRect(engine, box);
+			if (!rect) continue;
+			first ??= rect;
+			if (rect.right > view.left && rect.left < right && rect.bottom > view.top && rect.top < bottom) return;
+		}
+		if (!first) return;
+		pagesElement.scrollTo({
+			top: pagesElement.scrollTop + first.top + first.height / 2 - view.top - pagesElement.clientHeight / 2,
+			left: pagesElement.scrollLeft + first.left + first.width / 2 - view.left - pagesElement.clientWidth / 2,
+		});
 	}
 
 	function find(engine: Engine, query: string, findPrevious: boolean): void {

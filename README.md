@@ -1,6 +1,6 @@
 # gooder-pdf-viewer
 
-A PDF viewer that opens from a **catalogue**: a JSON file listing your PDF files, the places you took from them, and any number of views that arrange those places. A link names a place by its id, never a path or coordinates, and may name places to highlight. The viewer opens the place's file there, puts the place in focus, numbers the highlighted places, and marks every other place of that file faintly. The sidebar lists the highlights with their labels, then the files, and each view gets a tab of its own with its tree of places. Nothing is drawn over the text but the boxes, and clicks go through them to the text.
+A PDF viewer that opens from a **catalogue**: a JSON file listing your PDF files, the places you took from them, and any number of views that arrange those places. A link names a place by its id, never a path or coordinates, and may name places to highlight. The viewer opens the place's file there, puts the place in focus, highlights the places named, and marks every other place of that file faintly. The sidebar lists the highlights with their labels, then the files, and each view gets a tab of its own with its tree of places. Nothing is drawn over the text but the boxes, and clicks go through them to the text.
 
 It comes two ways:
 
@@ -63,7 +63,7 @@ npm install gooder-pdf-viewer
 
 Click a place, in the sidebar or on its box, to put it in **focus**: the viewer goes there and outlines it. Focus moves with every click.
 
-**Highlights** stay until you change them. The pin beside a place in the sidebar pins it to the highlights; the unpin icon, beside a pinned place or in the highlights, takes it out, and Clear empties them. The sidebar starts with the highlights, numbered, with their labels; each highlighted box carries its number on the page. A link can open with highlights already set.
+**Highlights** stay until you change them. The pin beside a place in the sidebar pins it to the highlights; the unpin icon, beside a pinned place or in the highlights, takes it out, and Clear empties them. The sidebar starts with the highlights, each with its label. A link can open with highlights already set.
 
 The sidebar always has a **Files** tab: every file with the count of its places, the open one unfolded to list its places in reading order, folded into their groups.
 
@@ -131,7 +131,7 @@ The viewer fills the element it is mounted into, so give that element a height.
 | `sidebar` | Whether the sidebar starts open. Default `true`. |
 | `view` | Id of the view whose tab the sidebar starts on. Default: the Files tab. |
 | `listLimit` | How many entries a list in the sidebar shows before **Show more**. Default 40; 0 shows everything. |
-| `place`, `file`, `label`, `page`, `zoom`, `find` | What to open at once, as in a link. |
+| `place`, `highlight`, `file`, `label`, `page`, `zoom`, `find` | What to open at once, as in a link; `highlight` is a list of place ids. |
 
 ### Where the files are
 
@@ -181,11 +181,12 @@ Set the custom properties below in a rule for `.gooder_pdf_viewer`. The viewer d
 | `--gooder_pdf_control`, `--gooder_pdf_control_hover`, `--gooder_pdf_control_border` | translucent white | The toolbar's buttons and fields |
 | `--gooder_pdf_sidebar`, `--gooder_pdf_sidebar_text`, `--gooder_pdf_sidebar_muted`, `--gooder_pdf_sidebar_line`, `--gooder_pdf_sidebar_hover` | light, with a dark set under `prefers-color-scheme: dark` | The sidebar |
 | `--gooder_pdf_sidebar_width` | `17rem` | The sidebar's width |
-| `--gooder_pdf_mark` | `#ffb020` | The faint boxes around every place |
-| `--gooder_pdf_highlight`, `--gooder_pdf_highlight_text` | `#ffb020`, `#241a00` | Highlighted boxes and their numbers, the colour and the number's text |
+| `--gooder_pdf_mark`, `--gooder_pdf_mark_width` | `#a8c1f7`, `2px` | The boxes around every place that is neither in focus nor highlighted: their colour, used as it is given, and the width of their border |
+| `--gooder_pdf_highlight` | `#ffb020` | Highlighted boxes on the page, and the rows of the highlights in the sidebar |
 | `--gooder_pdf_focus` | `#2563eb` | The box of the place in focus, and the selected tab. A highlight in focus keeps the highlight colour, with a stronger fill and a glow |
-| `--gooder_pdf_current` | the focus colour at 16% | The band behind the place in focus in the sidebar, from one edge of the panel to the other |
-| `--gooder_pdf_icon_pin`, `--gooder_pdf_icon_pinned`, `--gooder_pdf_icon_unpin` | Fluent UI pins | The icons to pin a place, of a pinned place, and to unpin, each a `url()` of an image used as a mask, so it takes the text colour |
+| `--gooder_pdf_current` | the focus colour at 16% | The band behind the place in focus in the sidebar, from one edge of the panel to the other. In the highlights the band is a deeper shade of the highlight colour instead |
+| `--gooder_pdf_icon_pin`, `--gooder_pdf_icon_pinned`, `--gooder_pdf_icon_unpin` | Fluent UI pins: the pinned one an outline, in the highlight colour | The icons to pin a place, of a pinned place, and to unpin, each a `url()` of an image used as a mask, so it takes the text colour |
+| `--gooder_pdf_icon_expand` | Fluent UI chevron | The icon that opens and closes a group or a branch, pointing right, turned down while it is open; a `url()` of an image used as a mask, as the pins are |
 | `--gooder_pdf_message`, `--gooder_pdf_message_text` | red, white | The error message |
 
 ## Development
@@ -201,7 +202,7 @@ npm run test:e2e   # browser tests against dist/ (run the build first)
 npm run check      # format, lint and types
 ```
 
-The browser tests use Playwright's Chromium (`npx playwright install chromium`), or an installed Chrome with `PLAYWRIGHT_CHANNEL=chrome`. `node scripts/serve-example.ts` serves the built package as a static host would. `example/` holds two fictional PDFs; `scripts/make-example.py` writes them.
+The browser tests use Playwright's Chromium (`npx playwright install chromium`), or an installed Chrome with `PLAYWRIGHT_CHANNEL=chrome`. `node scripts/serve-example.ts` serves the built package as a static host would; its root, http://localhost:4173/, opens the ready page on the example catalogue. `example/` holds two fictional PDFs; `scripts/make-example.py` writes them.
 
 ## Licence
 

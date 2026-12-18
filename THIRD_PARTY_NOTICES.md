@@ -8,7 +8,7 @@ The package's own code is under the MIT licence (see `LICENSE`). The built packa
 | `pdfjs/wasm/` | Decoders bundled with PDF.js: PDFium's JBIG2 decoder, OpenJPEG, QCMS and QuickJS, with PDF.js's builds of them | BSD (JBIG2, OpenJPEG), MIT (QCMS, QuickJS), and the licences of PDF.js's builds, in `pdfjs/wasm/LICENSE_*` |
 | `pdfjs/cmaps/` | Adobe's CMaps, distributed with PDF.js | BSD-style, in `pdfjs/cmaps/LICENSE` |
 | `pdfjs/standard_fonts/` | Foxit and Liberation fonts, distributed with PDF.js | BSD-style (Foxit, `LICENSE_FOXIT`); GNU GPL v2 with a font exception (Liberation, `LICENSE_LIBERATION`) |
-| The pin icons in `src/viewer.css`, built into `dist/gooder-pdf-viewer.css` and `dist/viewer/assets/` | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft, through the `@fluentui/svg-icons` package: `pin_16_regular`, `pin_16_filled` and `pin_off_16_regular` | MIT, below |
+| The pin and chevron icons in `src/viewer.css`, built into `dist/gooder-pdf-viewer.css` and `dist/viewer/assets/` | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft, through the `@fluentui/svg-icons` package: `pin_16_regular`, `pin_off_16_regular` and `chevron_right_16_regular` | MIT, below |
 
 PDF.js and Firefox are trademarks of the Mozilla Foundation. This package is not made or endorsed by Mozilla.
 

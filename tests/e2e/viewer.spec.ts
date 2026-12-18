@@ -37,7 +37,6 @@ test.describe('ready page', () => {
 		await page.goto(viewerUrl('place=costs-total'));
 		const selected = page.locator('.place_mark.is_focus');
 		await expect(selected).toHaveCount(1);
-		await expect(selected.locator('.number')).toHaveCount(0);
 		await expect(page.locator('.highlights')).toBeHidden();
 		await expect(page.locator('.page[data-page-number="1"] .place_mark')).toHaveCount(3);
 		await expect(page.locator('.file_places button[data-place]')).toHaveCount(4);
@@ -90,29 +89,52 @@ test.describe('ready page', () => {
 		await expect(page.locator('.highlights')).toBeHidden();
 	});
 
+	test('moves the page only for a place that is wholly out of view', async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total&zoom=150'));
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'revenue-total');
+		const pages = page.locator('.pages');
+		const scrollTop = () => pages.evaluate((element) => element.scrollTop);
+		const before = await scrollTop();
+		await page.locator('.page[data-page-number="1"] .place_mark[data-place="costs-total"]').click({ force: true });
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'costs-total');
+		expect(await scrollTop()).toBe(before);
+		// Half of the box above the top edge: still in view, so choosing it leaves the page alone.
+		await pages.evaluate((element) => {
+			const mark = element.querySelector('.place_mark[data-place="net-result"]') as HTMLElement;
+			const box = mark.getBoundingClientRect();
+			element.scrollTop += box.top - element.getBoundingClientRect().top + box.height / 2;
+		});
+		const partly = await scrollTop();
+		await page.locator('.file_places button[data-place="net-result"]').click();
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'net-result');
+		expect(await scrollTop()).toBe(partly);
+		await page.locator('.file_places button[data-place="openings-2026"]').click();
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'openings-2026');
+		expect(await scrollTop()).toBeGreaterThan(partly);
+	});
+
 	test('keeps highlights apart from the place in focus', async ({ page }) => {
 		await page.goto(viewerUrl('place=costs-total&highlight=revenue-total,net-result'));
-		await expect(highlightLabels(page)).toHaveText(['1Revenue, 2025', '2Net result']);
+		await expect(highlightLabels(page)).toHaveText(['Revenue, 2025', 'Net result']);
 		await expect(page.locator('.highlights h2 .count')).toHaveText('2');
 		await expect(page.locator('.place_mark[data-place="revenue-total"]')).toHaveClass(/is_highlighted/);
-		await expect(page.locator('.place_mark[data-place="revenue-total"] .number')).toHaveText('1');
-		await expect(page.locator('.place_mark[data-place="net-result"] .number')).toHaveText('2');
+		await expect(page.locator('.place_mark[data-place="net-result"]')).toHaveClass(/is_highlighted/);
 		await expect(page.locator('.place_mark[data-place="costs-total"]')).toHaveClass(/is_focus/);
 		await expect(page.locator('.place_mark[data-place="costs-total"]')).not.toHaveClass(/is_highlighted/);
 
 		await page.locator('.place_mark[data-place="revenue-total"]').click({ force: true });
 		await expect(page.locator('.place_mark[data-place="revenue-total"]')).toHaveClass(/is_focus/);
-		await expect(highlightLabels(page)).toHaveText(['1Revenue, 2025', '2Net result']);
+		await expect(highlightLabels(page)).toHaveText(['Revenue, 2025', 'Net result']);
 		await expect(page).toHaveURL(/\?place=revenue-total&highlight=revenue-total%2Cnet-result/);
 
 		await page.locator('[data-toggle-highlight="costs-total"]').click();
-		await expect(highlightLabels(page)).toHaveText(['1Revenue, 2025', '2Net result', '3Costs, 2025']);
+		await expect(highlightLabels(page)).toHaveText(['Revenue, 2025', 'Net result', 'Costs, 2025']);
 		await expect(page.locator('li.place:has(button[data-place="costs-total"]) .highlight_toggle')).toHaveAttribute('aria-pressed', 'true');
 		await expect(page).toHaveURL(/highlight=revenue-total%2Cnet-result%2Ccosts-total/);
 
 		await page.locator('.highlights [data-toggle-highlight="revenue-total"]').click();
-		await expect(highlightLabels(page)).toHaveText(['1Net result', '2Costs, 2025']);
-		await expect(page.locator('.place_mark[data-place="net-result"] .number')).toHaveText('1');
+		await expect(highlightLabels(page)).toHaveText(['Net result', 'Costs, 2025']);
+		await expect(page.locator('.place_mark[data-place="net-result"]')).toHaveClass(/is_highlighted/);
 		await expect(page.locator('.place_mark[data-place="revenue-total"]')).toHaveClass(/is_focus/);
 
 		await page.locator('.highlights .clear').click();
@@ -140,7 +162,7 @@ test.describe('ready page', () => {
 		await page.locator('.highlights button[data-place="wind"]').click();
 		await expect(page).toHaveTitle('Field notes');
 		await expect(page.locator('.place_mark[data-place="wind"]')).toHaveClass(/is_focus/);
-		await expect(page.locator('.place_mark[data-place="wind"] .number')).toHaveText('1');
+		await expect(page.locator('.place_mark[data-place="wind"]')).toHaveClass(/is_highlighted/);
 		await expect(page.locator('.highlights button[data-place="wind"] .file')).toHaveCount(0);
 	});
 
@@ -149,7 +171,7 @@ test.describe('ready page', () => {
 		await expect(page.locator('.page[data-page-number="2"] .place_mark[data-place="staff-south"]')).toHaveClass(/is_highlighted/);
 		await expect(page.locator('.place_mark[data-place="staff-south"]')).toBeInViewport();
 		await expect(page.locator('.place_mark.is_focus')).toHaveCount(0);
-		await expect(highlightLabels(page)).toHaveText(['1Staff, south site', '2Water temperature']);
+		await expect(highlightLabels(page)).toHaveText(['Staff, south site', 'Water temperature']);
 	});
 
 	test('lists every file, and opens another one from the list', async ({ page }) => {
@@ -231,6 +253,13 @@ test.describe('ready page', () => {
 		await expect(page.locator('.message')).toBeHidden();
 	});
 
+	test("the example server's root opens the example catalogue", async ({ page }) => {
+		await page.goto('/');
+		await expect(page).toHaveURL(/\/viewer\/\?catalogue=/);
+		await expect(page.locator('.place_mark.is_focus')).toHaveAttribute('data-place', 'revenue-total');
+		await expect(highlightLabels(page)).toHaveCount(2);
+	});
+
 	test('explains itself when opened without a place or file', async ({ page }) => {
 		await page.goto('/viewer/');
 		await expect(page.locator('.usage')).toContainText('?place=');
@@ -269,7 +298,7 @@ test.describe('mount function in a host page', () => {
 		expect(changed.name).toBe('highlights');
 		expect(changed.event.highlights.map((place: any) => place.id)).toEqual(['staff-north', 'revenue-total']);
 		await page.evaluate(() => (window as any).viewer.setHighlights(['wind']));
-		await expect(highlightLabels(page)).toHaveText(['1Wind from the west, light.']);
+		await expect(highlightLabels(page)).toHaveText(['Wind from the west, light.']);
 
 		await page.locator('.file_name[data-file="field-notes"]').click();
 		await expect(page.locator('.file.is_open .file_name .name')).toHaveText('Field notes');
