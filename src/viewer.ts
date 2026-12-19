@@ -641,11 +641,11 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 			return;
 		}
 		const entries = Object.entries(place.details ?? {});
-		const heading = textElement('h2', '', label);
 		if (!entries.length) {
-			detailsSection.replaceChildren(heading, textElement('p', 'empty', 'No details for this place.'));
+			detailsSection.replaceChildren(textElement('p', 'empty', 'No details for this place.'));
 			return;
 		}
+		const heading = textElement('h2', '', label);
 		const list = document.createElement('dl');
 		const shown = detailsShown;
 		for (const [name, markdown] of entries) {

@@ -88,9 +88,12 @@ test.describe('ready page', () => {
 		await expect(link).toHaveAttribute('target', '_blank');
 		await expect(details.locator('dd strong')).toHaveText('every site');
 		await expect(details.locator('dd li')).toHaveCount(2);
+		await expect(details.locator('dd').first()).toHaveCSS('cursor', 'default');
+		await expect(link).toHaveCSS('cursor', 'pointer');
+		await expect(page.locator('.page[data-page-number="1"] .textLayer span').first()).toHaveCSS('cursor', 'default');
 		await page.locator('.place_mark[data-place="costs-total"]').click({ force: true });
-		await expect(details.locator('h2')).toHaveText('Costs, 2025');
 		await expect(details.locator('.empty')).toHaveText('No details for this place.');
+		await expect(details.locator('h2')).toHaveCount(0);
 
 		const before = (await details.boundingBox())!.height;
 		const divider = (await page.locator('.divider').boundingBox())!;

@@ -334,6 +334,8 @@
 				padding: 0.625rem 0.875rem 0.75rem;
 				overflow: hidden auto;
 				line-height: 1.45;
+				/* As on the pages, the arrow over text; a link keeps its hand. */
+				cursor: default;
 
 				&[hidden] {
 					display: none;
@@ -705,6 +707,11 @@
 
 		.pdfViewer .page {
 			box-sizing: content-box;
+		}
+
+		/* Text is read and clicked here far more than it is selected, so it keeps the arrow; dragging still selects it. */
+		.textLayer :is(span, br) {
+			cursor: default;
 		}
 
 		.place_mark {
