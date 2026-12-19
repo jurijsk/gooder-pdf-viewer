@@ -78,6 +78,44 @@ test.describe('ready page', () => {
 		await expect(focusedRow(page).locator('.name')).toHaveText('Net result');
 	});
 
+	test('shows the details of the place in focus, with their Markdown rendered, in a panel that resizes', async ({ page }) => {
+		await page.goto(viewerUrl('place=revenue-total'));
+		const details = page.locator('.details');
+		await expect(details.locator('h2')).toHaveText('Revenue, 2025');
+		await expect(details.locator('dt')).toHaveText(['Source', 'Note']);
+		const link = details.locator('dd a');
+		await expect(link).toHaveAttribute('href', 'https://example.org/reports/2025');
+		await expect(link).toHaveAttribute('target', '_blank');
+		await expect(details.locator('dd strong')).toHaveText('every site');
+		await expect(details.locator('dd li')).toHaveCount(2);
+		await page.locator('.place_mark[data-place="costs-total"]').click({ force: true });
+		await expect(details.locator('h2')).toHaveText('Costs, 2025');
+		await expect(details.locator('.empty')).toHaveText('No details for this place.');
+
+		const before = (await details.boundingBox())!.height;
+		const divider = (await page.locator('.divider').boundingBox())!;
+		await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(divider.x + divider.width / 2, divider.y - 80, { steps: 4 });
+		await page.mouse.up();
+		expect((await details.boundingBox())!.height).toBeCloseTo(before + 80, -1);
+		await page.locator('.divider').focus();
+		await page.keyboard.press('ArrowDown');
+		expect((await details.boundingBox())!.height).toBeLessThan(before + 80);
+	});
+
+	test('keeps the whole sidebar for the lists when no place has details', async ({ page }) => {
+		await page.goto('/host/');
+		await page.evaluate(async () => {
+			const catalogue = await (await fetch('/catalogue.json')).json();
+			for (const place of catalogue.places) delete place.details;
+			await (window as any).viewer.setCatalogue(catalogue, location.origin + '/');
+			await (window as any).viewer.open({ place: 'revenue-total' });
+		});
+		await expect(page.locator('.details')).toBeHidden();
+		await expect(page.locator('.divider')).toBeHidden();
+	});
+
 	test('choosing a place in the list or on the page selects it and updates the address', async ({ page }) => {
 		await page.goto(viewerUrl('place=revenue-total'));
 		await page.locator('summary[data-node="files\u001fannual-report-2025\u001fStaff"]').click();

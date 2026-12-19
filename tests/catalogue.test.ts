@@ -73,6 +73,13 @@ describe('checkCatalogue', () => {
 		]);
 	});
 
+	test('takes details as names with Markdown text', () => {
+		const check = (details: unknown) => catalogueProblems({ files: [{ id: 'a', path: 'a.pdf' }], places: [{ id: 'p', file: 'a', page: 1, details }] });
+		expect(check({ Note: 'See **this**', Source: '[report](https://example.org)' })).toEqual([]);
+		expect(check(['x'])).toEqual(['places[0].details must be an object']);
+		expect(check({ Note: 3 })).toEqual(['places[0].details["Note"] must be a string']);
+	});
+
 	test('throws a CatalogueError carrying the problems', () => {
 		expect(() => checkCatalogue({ files: {} })).toThrow(CatalogueError);
 		try {

@@ -1,6 +1,6 @@
 # gooder-pdf-viewer
 
-A PDF viewer that opens from a **catalogue**: a JSON file listing your PDF files, the places you took from them, and any number of views that arrange those places. A link names a place by its id, never a path or coordinates, and may name places to highlight. The viewer opens the place's file there, puts the place in focus, highlights the places named, and marks every other place of that file faintly. The sidebar lists the highlights with their labels, then the files, and each view gets a tab of its own with its tree of places. Nothing is drawn over the text but the boxes, and clicks go through them to the text.
+A PDF viewer that opens from a **catalogue**: a JSON file listing your PDF files, the places you took from them, and any number of views that arrange those places. A link names a place by its id, never a path or coordinates, and may name places to highlight. The viewer opens the place's file there, puts the place in focus, highlights the places named, and marks every other place of that file faintly. The sidebar lists the highlights with their labels, then the files, and each view gets a tab of its own with its tree of places; below them, a panel shows what the catalogue says about the place in focus, in Markdown. Nothing is drawn over the text but the boxes, and clicks go through them to the text.
 
 It comes two ways:
 
@@ -29,7 +29,8 @@ npm install gooder-pdf-viewer
 			"page": 12,
 			"rect": [163, 290.5, 98, 8],
 			"quote": "Total revenue 4.2 million",
-			"label": "Revenue, 2024"
+			"label": "Revenue, 2024",
+			"details": { "Source": "Income statement, [annual report](https://example.org/reports/2024)", "Note": "Counts **every site**." }
 		}
 	],
 	"views": [
@@ -57,6 +58,7 @@ npm install gooder-pdf-viewer
 | `places[].quote` | The text printed in the box or boxes, as the PDF has it. Optional. |
 | `places[].label` | What you say about the place, shown in the sidebar. Optional. |
 | `places[].group` | Where the place is listed under its file: group names separated by `/`, such as `results/blood`, nest one inside another. Places without a group are listed on their own. Optional. |
+| `places[].details` | More about the place: an object whose keys are names, such as `"Source"` or `"Note"`, and whose values are text in Markdown. Shown at the bottom of the sidebar while the place is in focus, in the order given. Optional. |
 | `views[].id` | Your id for the view, unique in the catalogue. |
 | `views[].title` | The name of the view's tab. Optional; the id otherwise. |
 | `views[].tree` | Branches, each with a `name`, optional `children` (more branches) and optional `places` (place ids). A place may appear in any number of branches and views, and a branch may list places from different files. |
@@ -64,6 +66,8 @@ npm install gooder-pdf-viewer
 Click a place, in the sidebar or on its box, to put it in **focus**: the viewer outlines it, and scrolls to it only when none of it is in view. Focus moves with every click. **Ctrl** (⌘ on a Mac) with the mouse wheel, or a touchpad pinch, zooms the document about the pointer, and Ctrl with **+**, **-** and **0** zooms in, out and back to 100%; the sidebar and toolbar keep their size. A file opens at 100%; the toolbar's buttons beside the zoom go back to 100% and fit the page to the width.
 
 The document's scrollbar is a rail from [vugluscr](https://github.com/jurijsk/vugluscr) that marks where the place in focus and the highlights are, in their colours; click anywhere on it to jump there. It scrolls up and down only: when the document is zoomed wider than the view, there is no bar to scroll it sideways, though Shift with the wheel, a touchpad or the keyboard still do.
+
+When any place of the catalogue has `details`, the sidebar has a **details** panel at the bottom showing those of the place in focus: each name, and its text rendered as Markdown ([CommonMark](https://commonmark.org/) with tables and strikethrough). Links in it open in a new tab. Raw HTML stays text, and links and images are kept only with a web or mail address, so a catalogue cannot run script in the page. Drag the line above the panel, or focus it and press the up and down arrows, to resize it. The Markdown parser, [Comark](https://github.com/comarkdown/comark), is built into the package and loaded only when a place with details is shown.
 
 **Highlights** stay until you change them. The pin beside a place in the sidebar pins it to the highlights; the unpin icon, beside a pinned place or in the highlights, takes it out, and Clear empties them. The sidebar starts with the highlights, each with its label. A link can open with highlights already set.
 
@@ -183,6 +187,7 @@ Set the custom properties below in a rule for `.gooder_pdf_viewer`. The viewer d
 | `--gooder_pdf_control`, `--gooder_pdf_control_hover`, `--gooder_pdf_control_border` | translucent white | The toolbar's buttons and fields |
 | `--gooder_pdf_sidebar`, `--gooder_pdf_sidebar_text`, `--gooder_pdf_sidebar_muted`, `--gooder_pdf_sidebar_line`, `--gooder_pdf_sidebar_hover` | light, with a dark set under `prefers-color-scheme: dark` | The sidebar |
 | `--gooder_pdf_sidebar_width` | `17rem` | The sidebar's width |
+| `--gooder_pdf_details_height` | `35%` | The details panel's starting height, as a share of the sidebar's; the reader can drag it |
 | `--gooder_pdf_mark`, `--gooder_pdf_mark_width` | `#a8c1f7`, `2px` | The boxes around every place that is neither in focus nor highlighted: their colour, used as it is given, and the width of their border |
 | `--gooder_pdf_highlight` | `#ffb020` | Highlighted boxes on the page, and the rows of the highlights in the sidebar |
 | `--gooder_pdf_focus` | `#2563eb` | The box of the place in focus, and the selected tab. A highlight in focus keeps the highlight colour, with a stronger fill and a glow |
@@ -215,4 +220,4 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
-MIT for this package's own code. The package ships files of PDF.js under the Apache License 2.0, and decoders bundled with PDF.js under their own licences; it also builds in vugluscr and Fluent UI icons, both MIT. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This package is not made or endorsed by Mozilla.
+MIT for this package's own code. The package ships files of PDF.js under the Apache License 2.0, and decoders bundled with PDF.js under their own licences; it also builds in vugluscr, Comark with the packages it builds on, and Fluent UI icons, all MIT. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This package is not made or endorsed by Mozilla.

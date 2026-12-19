@@ -2,6 +2,12 @@
 
 What changed in each published version. Versions follow [semantic versioning](https://semver.org/); under 1.0, a minor version may change how the viewer behaves or is styled.
 
+## Unreleased
+
+### Added
+
+- `places[].details`: names with text in Markdown, shown in a panel at the bottom of the sidebar while the place is in focus. A line above the panel resizes it, by dragging or with the arrow keys; `--gooder_pdf_details_height` sets its starting height. The panel shows only for a catalogue that gives details. The Markdown is rendered by [Comark](https://github.com/comarkdown/comark), built into the package and loaded the first time it is needed.
+
 ## 0.2.0 — 2026-12-19
 
 ### Changed

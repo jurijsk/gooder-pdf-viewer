@@ -59,6 +59,7 @@
 	"devDependencies": {
 		"@playwright/test": "^1.66.0",
 		"@types/node": "^26.6.5",
+		"comark": "^0.10.1",
 		"typescript": "^7.0.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.4000",
 		"vite-plus": "1.11.0",

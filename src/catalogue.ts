@@ -38,6 +38,8 @@ export interface Place {
 	label?: string;
 	/** Where the place is listed under its file: group names separated by `/`, such as `results/blood`. */
 	group?: string;
+	/** What else the project says about the place, shown at the bottom of the sidebar while the place is in focus: a name for each entry, and its text in Markdown. */
+	details?: Record<string, string>;
 	[field: string]: unknown;
 }
 
@@ -136,6 +138,14 @@ function placeProblems(place: Fields, path: string, fileIds: Set<string>, proble
 	optionalText(place, 'quote', path, problems);
 	optionalText(place, 'label', path, problems);
 	optionalText(place, 'group', path, problems);
+	if (place.details === undefined) return;
+	if (!isRecord(place.details)) {
+		problems.push(`${path}.details must be an object`);
+		return;
+	}
+	for (const [name, value] of Object.entries(place.details)) {
+		if (typeof value !== 'string') problems.push(`${path}.details[${JSON.stringify(name)}] must be a string`);
+	}
 }
 
 function nodeProblems(nodes: unknown, path: string, placeIds: Set<string>, problems: string[]): void {

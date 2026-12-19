@@ -19,7 +19,7 @@ These rules govern every reply, and only replies, except linking, which holds fo
 
 | Path | What it holds | Source or derived |
 | --- | --- | --- |
-| `src/` | The library: catalogue, links, geometry, the viewer and its stylesheet | source |
+| `src/` | The library: catalogue, links, geometry, the Markdown of a place's details, the viewer and its stylesheet | source |
 | `page/` | The ready page, built on the mount function | source |
 | `schema/` | The catalogue's published JSON schema | source |
 | `example/` | Two made-up PDFs and their catalogue, written by `scripts/make-example.py` | derived from the script |
@@ -68,11 +68,11 @@ Keep this list in step when a file under `.github/instructions/` is added, remov
 | The question | What to use |
 | --- | --- |
 | Is the code formatted, linted and typed? | `npm run check` (`vp check`); `vp fmt` formats |
-| Do the units hold? | `npm test` |
+| Do the units hold? | `npm test`, from a shell whose folder starts with an upper-case `C:\`: from `c:\`, Vitest loads itself twice and runs no test |
 | Does the viewer work in a browser? | `npm run build`, then `npm run test:e2e`, against the built package on a static server |
 | Does it look right? | A screenshot, taken headless against `node scripts/serve-example.ts`: only when the look is the question |
 | Are the backlog's stages and titles in step? | `npm run check:backlog`, `-- --fix` to rewrite stale copies |
 
 ## Stack
 
-Vite+ (`vp`) for building, testing, linting and formatting; TypeScript; modern nested CSS, no CSS framework. PDF.js (`pdfjs-dist`) renders the pages, used as published and never exposed to a host: no public type or option names it.
+Vite+ (`vp`) for building, testing, linting and formatting; TypeScript; modern nested CSS, no CSS framework. PDF.js (`pdfjs-dist`) renders the pages, used as published and never exposed to a host: no public type or option names it. [Comark](https://github.com/comarkdown/comark)'s core parser reads a place's details; it is built into the package, loaded the first time a place with details is shown, and its tree is turned into elements by [`src/markdown.ts`](../src/markdown.ts), which keeps only safe elements and addresses.

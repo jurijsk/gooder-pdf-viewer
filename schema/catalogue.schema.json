@@ -90,6 +90,13 @@
 				"group": {
 					"type": "string",
 					"description": "Where the place is listed under its file in the sidebar: group names separated by '/', such as 'results/blood', nest one inside another. Places without one are listed on their own, in reading order."
+				},
+				"details": {
+					"type": "object",
+					"additionalProperties": {
+						"type": "string"
+					},
+					"description": "What else the project says about the place, shown at the bottom of the sidebar while the place is in focus: each entry's name, and its text in Markdown, in the order given."
 				}
 			},
 			"oneOf": [

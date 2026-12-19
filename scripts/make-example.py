@@ -137,6 +137,22 @@ report_places = write_document("annual-report-2025", "annual-report-2025.pdf", r
 notes_places = write_document("field-notes", "field-notes.pdf", notes_pages)
 report_places[0]["reviewed"] = True
 
+# What the viewer shows at the bottom of the sidebar for a place in focus: a name for each entry, and its text in Markdown.
+place_details = {
+    "revenue-total": {
+        "Source": "Income statement, page 1 of the [annual report](https://example.org/reports/2025).",
+        "Note": "Revenue counts **every site**, the two opened in 2025 included:\n\n- North: 2.5 million\n- South: 1.7 million",
+    },
+    "net-result": {"Comment": "Revenue less operating costs: `4.2 - 3.6 = 0.6` million."},
+    "water-temperature": {
+        "Measured": "At 09:00, one metre below the surface.",
+        "Caution": "> Readings from the old probe run *half a degree* high.",
+    },
+}
+for place in report_places + notes_places:
+    if place["id"] in place_details:
+        place["details"] = place_details[place["id"]]
+
 catalogue = {
     "files": [
         {"id": "annual-report-2025", "path": "annual-report-2025.pdf", "title": "Example Ltd, annual report 2025", "publisher": "Example Ltd"},

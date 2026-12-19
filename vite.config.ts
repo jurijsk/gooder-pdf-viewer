@@ -20,9 +20,10 @@ export default defineConfig({
 		target: 'es2023',
 		deps: {
 			resolveDepSubpath: true,
-			// vugluscr, the document's scrollbar, is built into the library, so a page loading it without a bundler has no bare import to resolve.
-			alwaysBundle: ['vugluscr'],
-			onlyBundle: ['vugluscr'],
+			// vugluscr, the document's scrollbar, and comark, which renders a place's details, are built into the library, so a page loading it
+			// without a bundler has no bare import to resolve. comark's own packages come with it; the library loads them only for a place with details.
+			alwaysBundle: ['vugluscr', 'comark'],
+			onlyBundle: ['vugluscr', 'comark', 'markdown-exit', 'linkify-it', 'uc.micro', 'mdurl', 'punycode.js', 'character-entities', 'character-entities-legacy'],
 		},
 		dts: {
 			generator: 'tsrs',

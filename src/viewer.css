@@ -19,6 +19,7 @@
 		--gooder_pdf_sidebar_line: #d6d6d6;
 		--gooder_pdf_sidebar_hover: rgb(0 0 0 / 6%);
 		--gooder_pdf_sidebar_width: 17rem;
+		--gooder_pdf_details_height: 35%;
 		--gooder_pdf_mark: #a8c1f7;
 		--gooder_pdf_mark_width: 2px;
 		--gooder_pdf_highlight: #ffb020;
@@ -299,6 +300,149 @@
 				padding: 0.5rem 0 0.75rem;
 				/* Hidden across, so the current place's band stops at the panel's edges. */
 				overflow: hidden auto;
+			}
+
+			/* The line between the lists and the details, with room above and below it to take hold of. */
+			.divider {
+				flex: none;
+				height: 7px;
+				margin: -3px 0;
+				z-index: 1;
+				cursor: row-resize;
+				touch-action: none;
+				background: linear-gradient(var(--gooder_pdf_sidebar_line), var(--gooder_pdf_sidebar_line)) center / 100% 1px no-repeat;
+
+				&:hover,
+				&.is_dragged,
+				&:focus-visible {
+					outline: none;
+					background-image: linear-gradient(var(--gooder_pdf_focus), var(--gooder_pdf_focus));
+					background-size: 100% 3px;
+				}
+
+				&[hidden] {
+					display: none;
+				}
+			}
+
+			.details {
+				flex: none;
+				box-sizing: border-box;
+				height: var(--gooder_pdf_details_height);
+				min-height: 3rem;
+				max-height: calc(100% - 6rem);
+				padding: 0.625rem 0.875rem 0.75rem;
+				overflow: hidden auto;
+				line-height: 1.45;
+
+				&[hidden] {
+					display: none;
+				}
+
+				h2 {
+					margin: 0 0 0.5rem;
+					font-size: 13px;
+				}
+
+				.empty {
+					margin: 0;
+				}
+
+				dl {
+					margin: 0;
+				}
+
+				dt {
+					color: var(--gooder_pdf_sidebar_muted);
+					font-size: 12px;
+					font-weight: 600;
+				}
+
+				dd {
+					margin: 0.125rem 0 0.625rem;
+
+					> :first-child {
+						margin-top: 0;
+					}
+
+					> :last-child {
+						margin-bottom: 0;
+					}
+				}
+
+				p,
+				ul,
+				ol,
+				blockquote,
+				pre,
+				table {
+					margin: 0.375rem 0;
+				}
+
+				h3,
+				h4,
+				h5,
+				h6 {
+					margin: 0.625rem 0 0.25rem;
+					font-size: inherit;
+				}
+
+				ul,
+				ol {
+					padding-left: 1.25rem;
+					list-style: revert;
+				}
+
+				a {
+					color: var(--gooder_pdf_focus);
+					/* An address has no spaces to break at. */
+					overflow-wrap: anywhere;
+				}
+
+				code {
+					padding: 0 0.25rem;
+					font-size: 0.92em;
+					background: var(--gooder_pdf_sidebar_hover);
+					border-radius: 3px;
+				}
+
+				pre {
+					padding: 0.375rem 0.5rem;
+					overflow-x: auto;
+					background: var(--gooder_pdf_sidebar_hover);
+					border-radius: var(--gooder_pdf_radius);
+
+					code {
+						padding: 0;
+						background: none;
+					}
+				}
+
+				blockquote {
+					padding-left: 0.625rem;
+					color: var(--gooder_pdf_sidebar_muted);
+					border-left: 3px solid var(--gooder_pdf_sidebar_line);
+				}
+
+				hr {
+					border: 0;
+					border-top: 1px solid var(--gooder_pdf_sidebar_line);
+				}
+
+				img {
+					max-width: 100%;
+				}
+
+				table {
+					border-collapse: collapse;
+				}
+
+				th,
+				td {
+					padding: 0.125rem 0.375rem;
+					text-align: left;
+					border: 1px solid var(--gooder_pdf_sidebar_line);
+				}
 			}
 
 			button {

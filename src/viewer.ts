@@ -4,6 +4,7 @@ import { Scrollbar, type ScrollMarker } from 'vugluscr';
 import { CatalogueIndex, loadCatalogue, placeBoxes, placePage, type Box, type Catalogue, type CatalogueFile, type Place, type ResolvedFile, type View, type ViewNode } from './catalogue.ts';
 import { pageBox } from './geometry.ts';
 import type { Target } from './link.ts';
+import { renderMarkdown } from './markdown.ts';
 
 export interface MountOptions extends Target {
 	/** The catalogue itself, or the URL of its JSON file. */
@@ -150,6 +151,8 @@ const template = `
 			</section>
 			<nav class="tabs" role="tablist" hidden></nav>
 			<ol class="tree" role="tabpanel"></ol>
+			<div class="divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize the details" aria-valuemin="0" aria-valuemax="100" hidden></div>
+			<section class="details" aria-label="Details of the place" hidden></section>
 		</aside>
 		<div class="pages"><div class="pdfViewer"></div></div>
 	</div>
@@ -175,6 +178,9 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 	const highlightList = element<HTMLOListElement>('.highlights ol');
 	const tabList = element<HTMLElement>('.tabs');
 	const tree = element<HTMLOListElement>('.tree');
+	const sidebar = element<HTMLElement>('.places');
+	const divider = element<HTMLElement>('.divider');
+	const detailsSection = element<HTMLElement>('.details');
 	const pagesElement = element<HTMLDivElement>('.pages');
 	const viewerElement = element<HTMLDivElement>('.pdfViewer');
 	const messageText = element<HTMLElement>('.message');
@@ -281,6 +287,10 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 	const useCatalogue = (loaded: CatalogueIndex) => {
 		index = loaded;
 		nodesOfPlace = findNodesOfPlaces(loaded.views);
+		// A catalogue that gives no place details keeps the whole sidebar for its lists.
+		const hasDetails = loaded.catalogue.places.some((place) => Object.keys(place.details ?? {}).length > 0);
+		divider.hidden = !hasDetails;
+		detailsSection.hidden = !hasDetails;
 		if (activeView !== undefined && !loaded.views.some((view) => view.id === activeView)) activeView = undefined;
 	};
 
@@ -614,12 +624,53 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 		tabList.replaceChildren(tab('Files', undefined), ...views.map((view) => tab(view.title ?? view.id, view.id)));
 	}
 
+	let detailsShown: { place?: Place; label: string } | undefined;
+	const detailsPercent = () => (detailsSection.offsetHeight / sidebar.clientHeight) * 100;
+
+	/** Shows the details of the place in focus under the lists; a value's Markdown arrives once the parser has loaded, unless the focus has moved on by then. */
+	function renderDetails(): void {
+		if (detailsSection.hidden) return;
+		if (!divider.hasAttribute('aria-valuenow') && sidebar.clientHeight) divider.setAttribute('aria-valuenow', String(Math.round(detailsPercent())));
+		const place = focus?.place;
+		const label = place ? labelOf(place) : '';
+		if (detailsShown && detailsShown.place === place && detailsShown.label === label) return;
+		detailsShown = { place, label };
+		detailsSection.scrollTop = 0;
+		if (!place) {
+			detailsSection.replaceChildren(textElement('p', 'empty', 'Choose a place to see its details.'));
+			return;
+		}
+		const entries = Object.entries(place.details ?? {});
+		const heading = textElement('h2', '', label);
+		if (!entries.length) {
+			detailsSection.replaceChildren(heading, textElement('p', 'empty', 'No details for this place.'));
+			return;
+		}
+		const list = document.createElement('dl');
+		const shown = detailsShown;
+		for (const [name, markdown] of entries) {
+			const value = document.createElement('dd');
+			list.append(textElement('dt', '', name), value);
+			renderMarkdown(markdown, 3).then(
+				(fragment) => {
+					if (detailsShown === shown) value.replaceChildren(fragment);
+				},
+				(error: unknown) => {
+					value.textContent = markdown;
+					fail(new Error(`The details could not be shown as Markdown: ${error instanceof Error ? error.message : String(error)}`, { cause: error }));
+				},
+			);
+		}
+		detailsSection.replaceChildren(heading, list);
+	}
+
 	/** Redraws the sidebar; with `reveal`, scrolls the tree to the place shown last, if it is listed. */
 	function renderSidebar(reveal?: Place): void {
 		if (!index) return;
 		const scrollTop = tree.scrollTop;
 		renderHighlights();
 		renderTabs();
+		renderDetails();
 		const view = index.views.find((candidate) => candidate.id === activeView);
 		tree.replaceChildren(...(view ? nodeItems(view.tree, [], view.id) : fileItems()));
 		tree.scrollTop = scrollTop;
@@ -924,6 +975,39 @@ export function mount(host: HTMLElement, options: MountOptions): Viewer {
 			if (action === 'next' && pdfViewer.currentPageNumber < pdfViewer.pagesCount) pdfViewer.currentPageNumber += 1;
 		});
 		if (action === 'zoom_in' || action === 'zoom_out' || action === 'actual_size' || action === 'fit') zoom(action);
+	});
+
+	/** Sets how much of the sidebar the details take, in percent, within what leaves both parts usable. */
+	function setDetailsHeight(percent: number): void {
+		const sidebarHeight = sidebar.clientHeight;
+		if (!sidebarHeight) return;
+		const fontSize = parseFloat(getComputedStyle(sidebar).fontSize);
+		const smallest = ((3 * fontSize) / sidebarHeight) * 100;
+		const largest = 100 - ((6 * fontSize) / sidebarHeight) * 100;
+		const height = Math.min(Math.max(percent, smallest), largest);
+		detailsSection.style.height = `${height}%`;
+		divider.setAttribute('aria-valuenow', String(Math.round(height)));
+	}
+
+	divider.addEventListener('pointerdown', (event) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		divider.setPointerCapture(event.pointerId);
+		divider.classList.add('is_dragged');
+	});
+	divider.addEventListener('pointermove', (event) => {
+		if (!divider.hasPointerCapture(event.pointerId)) return;
+		const bottom = sidebar.getBoundingClientRect().bottom;
+		setDetailsHeight(((bottom - event.clientY) / sidebar.clientHeight) * 100);
+	});
+	const endDrag = () => divider.classList.remove('is_dragged');
+	divider.addEventListener('pointerup', endDrag);
+	divider.addEventListener('pointercancel', endDrag);
+	divider.addEventListener('keydown', (event) => {
+		const step = { ArrowUp: 5, ArrowDown: -5 }[event.key];
+		if (!step) return;
+		event.preventDefault();
+		setDetailsHeight(detailsPercent() + step);
 	});
 
 	pageInput.addEventListener('change', () => {

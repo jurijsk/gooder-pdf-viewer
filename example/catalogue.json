@@ -26,7 +26,11 @@
 			"quote": "Total revenue 4.2 million",
 			"label": "Revenue, 2025",
 			"group": "Finance/Results",
-			"reviewed": true
+			"reviewed": true,
+			"details": {
+				"Source": "Income statement, page 1 of the [annual report](https://example.org/reports/2025).",
+				"Note": "Revenue counts **every site**, the two opened in 2025 included:\n\n- North: 2.5 million\n- South: 1.7 million"
+			}
 		},
 		{
 			"id": "costs-total",
@@ -54,7 +58,10 @@
 			],
 			"quote": "Net result 0.6 million",
 			"label": "Net result",
-			"group": "Finance"
+			"group": "Finance",
+			"details": {
+				"Comment": "Revenue less operating costs: `4.2 - 3.6 = 0.6` million."
+			}
 		},
 		{
 			"id": "staff-north",
@@ -135,7 +142,11 @@
 				10.17
 			],
 			"quote": "Water temperature 14.5 degrees",
-			"label": "Water temperature"
+			"label": "Water temperature",
+			"details": {
+				"Measured": "At 09:00, one metre below the surface.",
+				"Caution": "> Readings from the old probe run *half a degree* high."
+			}
 		},
 		{
 			"id": "wind",
