@@ -1,6 +1,6 @@
 {
 	"name": "gooder-pdf-viewer",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "A PDF viewer opened from a catalogue of documents and the places taken from them: link to a place by id, see every cited place in a sidebar.",
 	"keywords": [
 		"catalogue",
@@ -23,6 +23,7 @@
 	"files": [
 		"dist",
 		"schema",
+		"CHANGELOG.md",
 		"THIRD_PARTY_NOTICES.md"
 	],
 	"type": "module",

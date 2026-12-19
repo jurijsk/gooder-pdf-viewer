@@ -177,7 +177,7 @@ Set the custom properties below in a rule for `.gooder_pdf_viewer`. The viewer d
 | Property | Default | What it sets |
 | --- | --- | --- |
 | `--gooder_pdf_font_family`, `--gooder_pdf_font_size` | `system-ui`, `13px` | The viewer's type |
-| `--gooder_pdf_radius` | `6px` | Corners of rows, tabs and controls |
+| `--gooder_pdf_radius` | `6px` | Corners of tabs, buttons and controls |
 | `--gooder_pdf_background` | `#525659` | Behind the pages |
 | `--gooder_pdf_toolbar`, `--gooder_pdf_toolbar_text`, `--gooder_pdf_toolbar_height` | dark, light, `2.5rem` | The toolbar |
 | `--gooder_pdf_control`, `--gooder_pdf_control_hover`, `--gooder_pdf_control_border` | translucent white | The toolbar's buttons and fields |
@@ -189,9 +189,9 @@ Set the custom properties below in a rule for `.gooder_pdf_viewer`. The viewer d
 | `--gooder_pdf_current` | the focus colour at 16% | The band behind the place in focus in the sidebar, from one edge of the panel to the other. In the highlights the band is a deeper shade of the highlight colour instead |
 | `--gooder_pdf_icon_pin`, `--gooder_pdf_icon_pinned`, `--gooder_pdf_icon_unpin` | Fluent UI pins: the pinned one an outline, in the highlight colour | The icons to pin a place, of a pinned place, and to unpin, each a `url()` of an image used as a mask, so it takes the text colour |
 | `--gooder_pdf_icon_expand` | Fluent UI chevron | The icon that opens and closes a group or a branch, pointing right, turned down while it is open; a `url()` of an image used as a mask, as the pins are |
+| `--gooder_pdf_icon_actual_size`, `--gooder_pdf_icon_fit` | Fluent UI 1:1 and fit-width arrows | The toolbar's icons to zoom to 100% and to fit the page to the width; each a `url()` of an image used as a mask, as the pins are |
 | `--gooder_pdf_scrollbar_width` | `14px` | The width of the document's scrollbar; read once, when the viewer is made |
 | `--gooder_pdf_scrollbar_track`, `--gooder_pdf_scrollbar_thumb`, `--gooder_pdf_scrollbar_thumb_hover`, `--gooder_pdf_scrollbar_thumb_active` | A faint dark track, a light thumb | The scrollbar's track, and its thumb at rest, under the pointer and while dragged; the markers take `--gooder_pdf_focus` and `--gooder_pdf_highlight` |
-| `--gooder_pdf_icon_actual_size`, `--gooder_pdf_icon_fit` | Fluent UI 1:1 and fit-width arrows | The toolbar's icons to zoom to 100% and to fit the page to the width; each a `url()` of an image used as a mask, as the pins are |
 | `--gooder_pdf_message`, `--gooder_pdf_message_text` | red, white | The error message |
 
 ## Development
@@ -209,6 +209,10 @@ npm run check      # format, lint and types
 
 The browser tests use Playwright's Chromium (`npx playwright install chromium`), or an installed Chrome with `PLAYWRIGHT_CHANNEL=chrome`. `node scripts/serve-example.ts` serves the built package as a static host would; its root, http://localhost:4173/, opens the ready page on the example catalogue. `example/` holds two fictional PDFs; `scripts/make-example.py` writes them.
 
+## Changes
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Licence
 
-MIT for this package's own code. The package ships files of PDF.js under the Apache License 2.0, and decoders bundled with PDF.js under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This package is not made or endorsed by Mozilla.
+MIT for this package's own code. The package ships files of PDF.js under the Apache License 2.0, and decoders bundled with PDF.js under their own licences; it also builds in vugluscr and Fluent UI icons, both MIT. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This package is not made or endorsed by Mozilla.
